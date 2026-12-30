@@ -17,7 +17,7 @@ import {
   tau,
 } from "./SeriesC";
 
-function camera(g: Kit, lens: number) {
+export function camera(g: Kit, lens: number) {
   g.box([0, 82, 0], [70, 72, 64], pearl, 7);
   g.box([0, 113, 0], [71, 3, 65], graphite, 1.4);
   g.box([0, 119, 0], [72, 9, 66], white, 4);
@@ -53,7 +53,7 @@ function camera(g: Kit, lens: number) {
   g.drum([0, 0.2, 0], 15, 0.5, "#15496c");
   g.drum([6, -0.05, 6], 2, 0.15, glow);
 }
-function lamp(g: Kit, lighting: number, flash: number) {
+export function lamp(g: Kit, lighting: number, flash: number) {
   const color = flash ? white : "#94eaff";
   g.box([-6, 88, 33], [22, 2.4, 0.6], flash ? white : blue);
   g.drum([14, 88, 33], 1.7, 1, flash ? white : green, "z", 12);

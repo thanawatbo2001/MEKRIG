@@ -49,6 +49,7 @@ import {
 } from "./Appearance";
 import { PartMenu, usePartMenu } from "./PartMenu";
 import { Config } from "./Config";
+import { sorter } from "./sorter";
 import { batchParts, feederDemo, cellDemo } from "./model";
 import { Diagnostics, Library } from "./Workspace";
 import { PartBrowser } from "./PartBrowser";
@@ -232,6 +233,10 @@ function Camera({
     if (coverDemo && view[0] === 0) camera.position.multiplyScalar(1.15);
     const targetY = mountExample ? 145 : 115;
     orbit.current.target.set(0, visionDemo && view[0] === 0 ? targetY : 70, 0);
+    if (sorterExample && view[0] === 0) {
+      camera.position.set(-790, 850, 1470);
+      orbit.current.target.set(-150,350,0);
+    }
     orbit.current.update();
   }, [view, camera]);
   const size = useThree((s) => s.size);
@@ -337,6 +342,7 @@ const visionDemo =
   stepExample ||
   triggerExample ||
   new URLSearchParams(location.search).get("demo") === "vision";
+const sorterExample = new URLSearchParams(location.search).get("demo")==="sorter";
 const blankProject = location.search === "?new";
 const demo = new URLSearchParams(location.search).get("demo") === "transfer";
 const coverDemo = new URLSearchParams(location.search).get("demo") === "xray";
@@ -558,7 +564,7 @@ function App({ sample }: { sample?: Part[] }) {
         ? "Vision · Illumination"
         : "Vision · Mounts";
   const [title, setTitle] = useState(
-      blankProject
+      sorterExample ? "Delta · Bottom Vision" : blankProject
         ? "Untitled"
         : lightExample || mountExample
           ? mountExample
@@ -1678,6 +1684,7 @@ function App({ sample }: { sample?: Part[] }) {
                       tr("เซนเซอร์สั่งถ่าย · 3 ชิ้น|Sensor trigger · 3 parts"),
                     ],
                     ["transfer", "Pick → Station 1"],
+                    ["sorter", "Delta · Bottom Vision → Index / NG"],
                     ["feed", "Bowl → Linear"],
                     ["cell", "Feeder → SCARA → Index → Tray"],
                     ["xray", tr("SCARA · ฝาครอบ X-Ray|SCARA · X-Ray covers")],
@@ -2632,6 +2639,7 @@ async function startStepExample() {
   }
 }
 if (stepExample || cadExample) void startStepExample();
+else if (sorterExample) root.render(<App sample={sorter()} />);
 else if (sortingExample) root.render(<App sample={sortingInspection()} />);
 else if (multiExample) root.render(<App sample={multiInspection()} />);
 else if (materialExample) root.render(<App sample={materialInspection()} />);

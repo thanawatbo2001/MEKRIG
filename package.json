@@ -1,11 +1,15 @@
 {
   "name": "machine-sim",
   "private": true,
-  "version": "0.9.2-beta",
+  "version": "0.9.3-beta",
   "main": "index.js",
   "scripts": {
     "test": "node smoke.mjs",
     "dev": "vite",
+    "test:sorter": "node sorter-test.mjs",
+    "build:release": "npm run build && vite build website --base=./ && node -e \"require('node:fs').cpSync('website/dist', 'dist/site', {recursive:true})\"",
+    "dev:site": "vite --open /website/",
+    "build:site": "tsc --noEmit && vite build website --base=./",
     "preview": "vite preview",
     "build": "tsc --noEmit && vite build && node build-pwa.mjs",
     "build:local": "tsc --noEmit && vite build --mode local-demo",

@@ -903,6 +903,7 @@ export function useMotion(
                         onChange={(e) =>
                           change(selected, {
                             table: +e.target.value,
+                            fixedStation: undefined,
                             station: 1,
                           })
                         }
@@ -911,7 +912,11 @@ export function useMotion(
                           —
                         </option>
                         {parts
-                          .filter((a) => [3, 4, 9, 15].includes(a.k))
+                          .filter(
+                            (a) =>
+                              [3, 4, 9, 15].includes(a.k) ||
+                              (a.k === 16 && a.d.mount === 1),
+                          )
                           .map((a) => (
                             <option value={a.id} key={a.id}>
                               {name(a)}
@@ -943,6 +948,18 @@ export function useMotion(
                         ),
                       )}
                     </select>
+                    {parts.some((a) => a.id === current.table && a.k === 4) && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!!current.fixedStation}
+                          onChange={(e) =>
+                            change(selected, { fixedStation: e.target.checked })
+                          }
+                        />
+                        {tr("วางที่ตำแหน่งเดิมทุกครั้ง|Fixed loading position")}
+                      </label>
+                    )}
                   </>
                 )}
                 {!(

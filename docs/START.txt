@@ -1,0 +1,25 @@
+MEKRIG 0.9.3 Beta  |  คู่มือเริ่มต้น  /  Quick start
+
+แตก ZIP ทั้งหมดก่อน ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ที่รองรับ WebGL 2
+หากติดตั้ง Python 3 แล้ว เปิด Terminal ในโฟลเดอร์เดียวกับ START.txt และรัน
+
+Windows
+py -3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+
+macOS / Linux
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+
+เปิด http://127.0.0.1:8080/site/ แล้วกด Open This Machine → ▶ เล่น
+เปิดเครื่องคัดชิ้นงานโดยตรง http://127.0.0.1:8080/?demo=sorter
+เริ่มงานเปล่า http://127.0.0.1:8080/?new
+หยุดเซิร์ฟเวอร์ด้วย Ctrl+C หากต้องการติดตั้งแบบออฟไลน์ให้เปิดเมนูไฟล์ในแอปก่อนปิดเซิร์ฟเวอร์
+สำรองงานเป็น JSON ก่อนย้ายเครื่องหรืออัปเดต ไฟล์อาจมีโมเดล CAD ของคุณรวมอยู่ด้วย
+ใช้เพื่อจำลองแนวคิดเท่านั้น ตรวจความปลอดภัยกับเครื่องจริงเสมอ
+
+Extract the complete ZIP. Use desktop Chrome or Edge with WebGL 2 and Python 3.
+In the folder containing START.txt, run the command for your OS above.
+Visit http://127.0.0.1:8080/site/ and choose Open This Machine → Play.
+Select EN for English. Use File → Install & use offline and wait for offline readiness
+before stopping the server with Ctrl+C. Only the simulator is cached for offline use.
+Back up your project as JSON before updating. Check for embedded CAD before sharing.
+Validate safety on real equipment. Keep the included licenses and sources when redistributing.

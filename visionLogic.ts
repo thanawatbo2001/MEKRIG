@@ -43,6 +43,7 @@ export type Shot = {
   round: boolean;
   inside: boolean;
   focused: boolean;
+  bottomHole?: boolean;
 };
 export type Report = {
   action: number;
@@ -172,6 +173,17 @@ export function photograph(
     if (rank >= score) continue;
     score = rank;
     shot = {
+      ...(d.requireHole === 1
+        ? {
+            bottomHole:
+              d.mount === 1 &&
+              p.k === 6 &&
+              p.d.shape === 2 &&
+              new T.Vector3(0, 1, 0).transformDirection(
+                view.clone().multiply(matrix(scene, p)),
+              ).y < -0.999,
+          }
+        : {}),
       item: p.id,
       width,
       height,
@@ -189,7 +201,9 @@ export function photograph(
   return shot;
 }
 export function result(shot: Shot | undefined, mode: Override) {
-  return mode === "auto" ? !!shot?.inside && shot.focused : mode === "ok";
+  return mode === "auto"
+    ? !!shot?.inside && shot.focused && shot.bottomHole !== false
+    : mode === "ok";
 }
 
 export function byWorkpiece(reports: Report[]) {

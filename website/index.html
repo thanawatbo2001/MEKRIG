@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="th">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MEKRIG · 3D Machine Simulator</title>
+  <link rel="icon" type="image/svg+xml" href="../brand/icon.svg" />
+  <link rel="stylesheet" href="./site.css" />
+  <script type="module" src="./stage.ts"></script>
+  <header>
+    <a class="brand" href="#top"
+      ><img src="../brand/mark.svg" alt="" />MEKRIG</a
+    >
+    <nav>
+      <a href="#showcase">Showcase</a><a href="#features">Features</a
+      ><a href="#start">Get started</a
+      ><a href="https://github.com/thanawatbo2001/MEKRIG"
+        >GitHub<i aria-hidden="true"></i
+      ></a>
+    </nav>
+    <a class="pill" data-app href="../">Launch App<i aria-hidden="true"></i></a>
+  </header>
+  <main>
+    <section class="hero" id="top">
+      <div class="stage">
+        <small>3D MACHINE SIMULATOR</small>
+        <h1>MEKRIG</h1>
+        <div class="machine">
+          <img src="./delta.webp" alt="Delta Robot จาก MEKRIG Series C" />
+          <canvas
+            tabindex="-1"
+            role="img"
+            aria-label="Delta Robot 3D ลากเพื่อหมุน หรือใช้ปุ่มลูกศรซ้ายขวา และปุ่ม Home เพื่อกลับหน้าตรง"
+          ></canvas>
+        </div>
+      </div>
+      <div class="controls" hidden>
+        <span>↔ Drag to rotate</span><button type="button">Pause</button>
+      </div>
+      <div class="actions">
+        <p>Design. Simulate. Validate.</p>
+        <div class="buttons">
+          <a class="main" data-app href="../"
+            >Launch App<i aria-hidden="true"></i></a
+          ><a href="#showcase"
+            >Explore<i class="down" aria-hidden="true"></i
+          ></a>
+        </div>
+      </div>
+      <a class="scroll" href="#showcase"
+        >SCROLL TO EXPLORE<i class="down" aria-hidden="true"></i
+      ></a>
+    </section>
+    <section class="tour" id="showcase" aria-label="ตัวอย่างสถานีคัดแยก">
+      <aside class="preview" aria-label="ตัวอย่างเครื่องจักร">
+        <canvas class="viewport" aria-label="สถานีคัดแยกชิ้นงานทรงกระบอก"></canvas>
+        <output aria-live="off"></output>
+        <div class="feed">
+          <span>CAM 01 ↑</span
+          ><canvas
+            id="capture"
+            width="180"
+            height="180"
+            aria-label="ภาพใต้ชิ้นงานที่ถ่ายล่าสุด"
+          ></canvas
+          ><strong id="result">WAIT</strong>
+        </div>
+        <div class="transport">
+          <div>
+            <button id="cycle" type="button">Ⅱ Pause</button
+            ><span id="timer"></span><span id="counts"></span>
+          </div>
+          <input
+            id="scrub"
+            type="range"
+            value="0"
+            min="0"
+            step=".01"
+            aria-label="เลื่อนเวลาจำลอง"
+          />
+        </div>
+        <div class="chapters">
+          <button aria-label="Overview">01</button
+          ><button aria-label="Feeding">02</button
+          ><button aria-label="Pick">03</button
+          ><button aria-label="Vision">04</button
+          ><button aria-label="Reject">05</button
+          ><button aria-label="Index">06</button>
+        </div>
+      </aside>
+      <div class="steps">
+        <article>
+          <div>
+            <small>01 / 06 · AUTOMATION CELL</small>
+            <h2>Delta Sorter</h2>
+            <p>
+              ลองดูเครื่องคัดแยกชิ้นงานทรงกระบอก 3 ชิ้น
+              ตั้งแต่ป้อนชิ้นงานจนถึงตรวจรูด้านล่างและแยกปลายทาง
+            </p>
+            <p class="live-only">
+              เลื่อนเพื่อเปลี่ยนมุมกล้อง กดเลขเพื่อดูแต่ละขั้นตอน หรือเลื่อนแถบเวลาเพื่อดูซ้ำ
+            </p>
+            <a class="pill" data-sorter href="../?demo=sorter"
+              >Open This Machine ↗</a
+            >
+          </div>
+          <figure><img src="delta.webp" alt="Delta Robot" /></figure>
+        </article>
+        <article>
+          <div>
+            <small>02 / 06 · FEEDING</small>
+            <h2>Bowl to Linear</h2>
+            <p>
+              ชิ้นงานไหลตามรางเกลียวของ Bowl Feeder เข้ารางตรง แล้วเรียงแถวรอที่จุดหยิบ
+            </p>
+          </div>
+        </article>
+        <article>
+          <div>
+            <small>03 / 06 · ROBOTICS</small>
+            <h2>Pick &amp; Hold</h2>
+            <p>หัวดูดจับผิวด้านบนของชิ้นงาน ยกพ้นราง แล้วหยุดเหนือกล้องเพื่อเปิดให้เห็นด้านล่าง</p>
+          </div>
+        </article>
+        <article id="vision">
+          <div>
+            <small>04 / 06 · MACHINE VISION</small>
+            <h2>Bottom Vision</h2>
+            <p>
+              กล้องหงายขึ้นและเปิดไฟวงแหวน ภาพล่าสุดแสดงใต้ชิ้นงาน
+              ถ้ามีรูและภาพอยู่ในระยะที่กำหนดจะผ่าน <b>OK</b> ถ้าไม่มีรูจะได้ <em>NG</em>
+            </p>
+            <p>
+              ตัวอย่างนี้ตัดสินจากรูปทรงและตำแหน่งของโมเดล ไม่ได้วิเคราะห์พิกเซลจากกล้องจริง
+            </p>
+          </div>
+          <figure>
+            <img loading="lazy" src="10.webp" alt="กล้องตรวจสอบชิ้นงาน" />
+          </figure>
+        </article>
+        <article>
+          <div>
+            <small>05 / 06 · SORTING</small>
+            <h2>OK or NG?</h2>
+            <p>
+              ชิ้นที่ผ่านจะลงบนจิ๊ก ส่วนชิ้นที่ไม่มีรูจะถูกย้ายไปปล่อยลงกล่องแยก
+              ลองเลื่อนแถบเวลาไปที่วินาทีที่ 16 เพื่อดูชิ้นสุดท้าย
+            </p>
+          </div>
+        </article>
+        <article>
+          <div>
+            <small>06 / 06 · INDEX TABLE</small>
+            <h2>Next Station</h2>
+            <p>
+              โต๊ะ 6 สถานีหมุนครั้งละ 60° เมื่อวางชิ้นงานผ่านเกณฑ์แล้ว
+              ตัวอย่างหนึ่งรอบใช้เวลาจำลอง 18.08 วินาทีสำหรับ 3 ชิ้น
+            </p>
+            <a data-sorter class="pill" href="../?demo=sorter"
+              >Open This Machine ↗</a
+            >
+            <p>
+              เปิดใน MEKRIG แล้วกด ▶ เพื่อลองเดินเครื่อง
+              แก้ไขชิ้นงานหรือบันทึกโปรเจกต์ของคุณเอง
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section class="info" id="features">
+      <small>FREE · OPEN SOURCE · EARLY BETA</small>
+      <h2>Inside MEKRIG</h2>
+      <p>ออกแบบเครื่องจักรและลองลำดับการทำงานในเบราว์เซอร์ก่อนสร้างเครื่องจริง</p>
+      <img
+        class="editor"
+        loading="lazy"
+        src="dark.webp"
+        alt="หน้าจอออกแบบ MEKRIG พร้อมคลังชิ้นส่วนและพื้นที่ 3 มิติ"
+      />
+      <div class="cards">
+        <div>
+          <h3>Mechanical Design</h3>
+          ประกอบชิ้นส่วน 3 มิติและนำเข้า STEP / STL
+        </div>
+        <div>
+          <h3>Motion &amp; Control</h3>
+          ตั้งเวลาและเงื่อนไขการทำงานจากเซนเซอร์
+        </div>
+        <div>
+          <h3>Robotics</h3>
+          จำลอง Delta, SCARA, Cartesian และแขนกล 6 แกน
+        </div>
+        <div>
+          <h3>Machine Vision</h3>
+          ปรับกล้อง แสง และตรวจหลายมุมพร้อมกัน
+        </div>
+        <div>
+          <h3>Engineering Utilities</h3>
+          ดูข้อมูลกำลังไฟ แรงม้า และความต้องการพลังงาน
+        </div>
+        <div>
+          <h3>Presentation</h3>
+          ซ่อนเครื่องมือแก้ไขแล้วนำเสนอการทำงานให้ทีมดู
+        </div>
+      </div>
+    </section>
+    <section class="info" id="start">
+      <small>GETTING STARTED</small>
+      <h2>ลองเดินเครื่อง</h2>
+      <p id="offline-note" hidden>
+        คุณกำลังดูไฟล์ HTML แยก ใช้ไฟล์ JSON กับ MEKRIG รุ่นที่มี Delta Sorter
+        หรือเปิดเว็บจากแพ็กเกจรวมเพื่อเข้าเครื่องจำลองโดยตรง
+      </p>
+      <ol>
+        <li>
+          เปิด MEKRIG บนคอมพิวเตอร์ เลือก ไฟล์ → ตัวอย่าง → Delta · Bottom Vision
+        </li>
+        <li>กด ▶ แล้วสังเกตผล OK และ NG จากกล้อง</li>
+        <li>เปลี่ยนชิ้นงานทรงกระบอกเจาะรูเป็นทรงตัน ลองรันซ้ำแล้วบันทึกเป็น JSON</li>
+      </ol>
+      <div class="links">
+        <a class="pill" data-sorter href="../?demo=sorter"
+          >Open This Machine ↗</a
+        ><a id="project" download="MEKRIG-Delta.json">Download JSON ↓</a>
+      </div>
+      <h3>ใช้งานออนไลน์หรือติดตั้ง</h3>
+      <p>
+        แนะนำ Chrome หรือ Edge รุ่นปัจจุบันบนคอมพิวเตอร์ที่รองรับ WebGL 2
+        ใช้เมาส์และแป้นพิมพ์เพื่อแก้ไขโมเดล มือถือใช้ดูเว็บไซต์และตัวอย่างได้
+      </p>
+      <p>
+        หากต้องการใช้ออฟไลน์ เปิดแอปผ่าน HTTPS แล้วเลือก ไฟล์ → ติดตั้งและใช้ออฟไลน์
+        รอให้แอปแจ้งว่าพร้อมก่อนตัดการเชื่อมต่อ
+      </p>
+      <h3>ข้อมูลและความเป็นส่วนตัว</h3>
+      <p>
+        แอปประมวลผลโมเดลในเบราว์เซอร์ สำเนากู้คืนอยู่ในอุปกรณ์และอาจหายเมื่อล้างข้อมูลเว็บไซต์
+        ไฟล์ JSON อาจรวมโมเดล CAD ต้นฉบับ ตรวจสอบสิทธิ์และนโยบายบริษัทก่อนนำเข้าหรือส่งต่อ
+      </p>
+    </section>
+    <section class="info">
+      <small>FAQ</small>
+      <h2>คำถามที่พบบ่อย</h2>
+      <details>
+        <summary>ใช้ฟรีได้ไหม ต้องสมัครสมาชิกหรือเปล่า?</summary>
+        <p>
+          ใช้ฟรีโดยไม่ต้องสมัครสมาชิก โค้ดของ MEKRIG ใช้สัญญาอนุญาต ISC
+          ใช้ในบริษัทหรือพัฒนาต่อได้ โดยเก็บข้อความลิขสิทธิ์และสัญญาอนุญาตไว้
+          ตรวจสอบข้อกำหนดของไลบรารีภายนอกก่อนแจกจ่าย
+        </p>
+      </details>
+      <details>
+        <summary>เปิดไฟล์งานอีกเครื่องได้อย่างไร?</summary>
+        <p>
+          บันทึกเป็น JSON แล้วย้ายไปเปิดใน MEKRIG ที่รองรับฟีเจอร์เดียวกัน ไฟล์ STEP และ STL
+          ใช้สำหรับนำเข้ารูปทรง CAD
+        </p>
+      </details>
+      <details>
+        <summary>ใช้ผลจำลองรับรองความปลอดภัยได้ไหม?</summary>
+        <p>
+          ไม่ได้ ผลจำลองใช้วางแผนเท่านั้น
+          ต้องตรวจสอบความปลอดภัยและทดสอบเวลาการทำงานกับเครื่องจริง
+        </p>
+      </details>
+      <details>
+        <summary>พบปัญหาหรืออยากเสนอฟีเจอร์?</summary>
+        <p>
+          ส่งรายละเอียดผ่าน GitHub Issues พร้อมขั้นตอนที่ทำให้เกิดปัญหา
+          โดยใช้ไฟล์ตัวอย่างที่ไม่มีข้อมูลลับ
+        </p>
+      </details>
+    </section>
+  </main>
+  <footer>
+    MEKRIG · Early Beta
+    <div class="links">
+      <a href="https://github.com/thanawatbo2001/MEKRIG">GitHub ↗</a
+      ><a href="https://github.com/thanawatbo2001/MEKRIG/commits/main"
+        >Changes</a
+      ><a href="https://github.com/thanawatbo2001/MEKRIG/blob/main/LICENSE"
+        >License</a
+      ><a href="https://github.com/thanawatbo2001/MEKRIG/issues"
+        >Report issue</a
+      >
+    </div>
+  </footer>
+</html>

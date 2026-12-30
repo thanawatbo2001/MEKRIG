@@ -15,7 +15,7 @@ import {
   green,
 } from "./SeriesC";
 
-function frame(g: Kit, l: number, f: number) {
+export function frame(g: Kit, l: number, f: number) {
   const cap = Math.min(l * 0.09, f * 0.12),
     span = l - 2 * cap;
   g.box([0, 0.45 * f, 0], [span, 0.9 * f, f], pearl, f * 0.06);
@@ -128,7 +128,7 @@ function carriage(g: Kit) {
     }
   g.box([0, 64, 48], [36, 2, 0.3], blue);
 }
-function conveyor(g: Kit, l: number, w: number) {
+export function conveyor(g: Kit, l: number, w: number) {
   const radius = Math.min(l / 4, 30),
     end = l / 2 - radius,
     drive = Math.min(l, 84);
@@ -183,14 +183,14 @@ function conveyor(g: Kit, l: number, w: number) {
       g.bolt([x + i * drive * 0.37, 30 + j * 19, w / 2 + 79], 2.6, "z");
   g.badge(l * 0.2, 21, w / 2 + 12, Math.min(68, l * 0.15), 11);
 }
-function plinth(g: Kit) {
+export function plinth(g: Kit) {
   g.box([0, 7, 0], [218, 14, 218], graphite, 7);
   for (const i of sides) for (const j of sides) g.bolt([i * 93, 14, j * 93], 6);
   g.drum([0, 34, 0], 110, 40, pearl, "y", 64);
   g.drum([0, 57, 0], 105, 6, seal, "y", 64);
   g.badge(0, 34, 110, 56, 12);
 }
-function platen(g: Kit, n: number) {
+export function platen(g: Kit, n: number) {
   g.drum([0, 64, 0], 131, 8, alloy, "y", 64);
   g.drum([0, 74, 0], 135, 12, white, "y", 64);
   g.ring(79, 81, 79.8, 80.2, alloy);
@@ -245,7 +245,20 @@ function sensor(g: Kit, type: number, on: number) {
   g.box([-1, 22, 12], [24, 6, 0.5], graphite);
   g.box([-6, 22, 12.3], [9, 1, 0.2], blue);
 }
-function tray(g: Kit, l: number, w: number, h: number) {
+export function tray(g: Kit, l: number, w: number, h: number, wall = 0) {
+  if (wall > 0) {
+    g.box([0, h / 2, 0], [l, h, w], graphite, 3);
+    for (const side of sides) {
+      g.box([side * (l / 2 - 2), h + wall / 2, 0], [4, wall, w], pearl, 1);
+      g.box([0, h + wall / 2, side * (w / 2 - 2)], [l - 8, wall, 4], pearl, 1);
+      g.box(
+        [0, h + wall * 0.79, side * (w / 2 + 0.1)],
+        [l * 0.75, 4, 0.2],
+        "#dd5434",
+      );
+    }
+    return;
+  }
   const rim = Math.min(6, l * 0.08, w * 0.08);
   g.box([0, h / 2, 0], [l, h, w], pearl, 4);
   g.box([0, h * 0.38, 0], [l + 0.15, h * 0.1, w + 0.15], alloy);
@@ -351,7 +364,7 @@ export function Mechanics({ p, optical }: { p: Part; optical: boolean }) {
     case 5:
       return <Solid draw={sensor} args={[p.d.type, p.d.on]} />;
     case 15:
-      return <Solid draw={tray} args={[l, w, h]} />;
+      return <Solid draw={tray} args={[l, w, h, p.d.wall ?? 0]} />;
     default:
       return null;
   }

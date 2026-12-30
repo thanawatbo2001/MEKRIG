@@ -263,6 +263,16 @@ export async function readProject(
         throw Error();
     if (a.size.some((n: number) => n <= 0)) throw Error();
     const keys = Object.keys(library[a.k]?.[1] ?? {});
+    // Optional sorter parameters do not change older camera and tray records.
+    if (a.k === VISION && a.d && Object.hasOwn(a.d, "requireHole")) {
+      if (![0, 1].includes(a.d.requireHole)) throw Error("Invalid hole check");
+      keys.push("requireHole");
+    }
+    if (a.k === 15 && a.d && Object.hasOwn(a.d, "wall")) {
+      if (!(a.d.wall >= 0 && a.d.wall <= 100000))
+        throw Error("Invalid bin wall");
+      keys.push("wall");
+    }
     // Projects saved before 6A.3 always used perspective projection.
     if (a.k === VISION && a.d && !Object.hasOwn(a.d, "lens"))
       a.d = { lens: optics.lens, ...a.d };

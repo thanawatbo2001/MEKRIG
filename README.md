@@ -4,7 +4,15 @@ MEKRIG เป็นเว็บแอปจำลองเครื่องจ�
 
 MEKRIG is a browser-based 3D machine simulator for arranging parts, sequencing motion and testing virtual cameras and sensors. This beta supports design reviews. Validate safety on the real equipment.
 
+![MEKRIG showing the Delta robot, inspection camera and index table](docs/delta-sorter.webp)
+
+**0.9.3 Beta** · [มีอะไรใหม่ / Release notes](CHANGELOG.md) · [คู่มือไฟล์ ZIP / ZIP instructions](docs/START.txt) · [License](LICENSE)
+
 ## ทดลองใช้งาน
+
+หากดาวน์โหลดชุดพร้อมใช้ ให้แตก ZIP แล้วทำตาม START.txt เลือก **Open This Machine → เล่น** เพื่อดูหุ่นยนต์ Delta ตรวจชิ้นงาน 3 ชิ้นด้วยกล้องด้านล่าง จากนั้นแยกงานผ่านลงโต๊ะหมุนและงานเสียลงกล่อง
+
+For the packaged release, extract the ZIP and follow START.txt. Select **Open This Machine → Play** to watch the robot inspect three parts. Use **EN** to switch languages. The simulator is designed for desktop Chrome or Edge with WebGL 2.
 
 เปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์ที่รองรับ WebGL 2 เลือก **ไฟล์ → ตัวอย่าง** แล้วกดเล่น ลองเพิ่มชิ้นส่วนหรือเปิดโมเดล STEP และ STL ของคุณเอง ผ่าน **ไฟล์ → นำเข้า CAD**
 
@@ -19,7 +27,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Use `/?new` for a blank project or `/?demo=trigger` for the sensor example. Choose **EN** to switch the interface to English.
+Open the local URL printed by Vite. Use `/?demo=sorter` for Delta inspection, `/?new` for a blank project or `/?demo=trigger` for the sensor example. Choose **EN** to switch the interface to English.
 
 ## Build and install
 
@@ -41,3 +49,18 @@ Projects and recovery copies live on the device. Export JSON to move work betwee
 ## Licensing
 
 Original MEKRIG code is available under the [ISC license](LICENSE). Keep the notice with copies and modifications. The STEP reader uses **Open CASCADE Technology** through occt-import-js. See [third-party notices and rebuilding instructions](THIRD_PARTY.md) and the generated file `dist/licenses.txt` when serving the compiled app.
+
+## Delta Sorter and product site
+
+Run `npm run dev:site` for the landing page at `/website/`. Use `npm run build:release` to build the combined release. Serve the contents of `dist/` at the origin root. The product page lives at `/site/` and **Open This Machine** launches `/?demo=sorter`. The installable simulator keeps its existing root path. The product page is separate from the simulator's offline cache.
+
+The sample feeds three silver cylinders to a Delta robot. A transfer to the upward-facing camera holds the part at the configured working distance. The simulated bottom-hole check uses the part shape, orientation, field of view and focus. It does not classify camera pixels. Two passing parts go to the six-station index table and one solid part goes to the reject bin. The sequence takes 18.08 seconds of simulated time. Load this project in a build supporting the sorter. Older builds do not recognize the new inspection and bin settings.
+
+Run `npm run test:sorter` to verify project round-tripping, reach, camera results, motion and routing. The animated product page and simulator share the scene in `sorter.ts`.
+
+
+## Reporting issues / แจ้งปัญหา
+
+Include the version, browser, steps to reproduce, expected result and what happened. Use a synthetic project. Remove personal details and company data from screenshots and attachments.
+
+ระบุรุ่น เบราว์เซอร์ ขั้นตอนที่ทำ ผลที่คาดหวัง และสิ่งที่เกิดขึ้น ใช้ชิ้นงานสมมติแทนไฟล์บริษัท ตรวจภาพและไฟล์แนบก่อนโพสต์

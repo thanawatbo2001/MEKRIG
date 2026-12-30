@@ -91,6 +91,7 @@ export function WorkpieceMaterial({
       <meshPhysicalMaterial
         color={color}
         side={side}
+        vertexColors={!cad && p.d.shape === 2}
         {...finishProps(p.finish)}
       />
     );
@@ -98,6 +99,7 @@ export function WorkpieceMaterial({
     <meshStandardMaterial
       color={color}
       side={side}
+      vertexColors={!cad && p.d.shape === 2}
       metalness={cad ? (optical ? 0.37 : 0.25) : 0.32}
       roughness={cad ? (optical ? 0.39 : 0.65) : 0.44}
     />
@@ -106,8 +108,20 @@ export function WorkpieceMaterial({
 
 // Moulded seam and softened shoulders, with the same contact surfaces,
 // dimensions and user-selected finish on every section.
-function workpiece(g: Kit, l: number, h: number, w: number, shape: number) {
+export function workpiece(
+  g: Kit,
+  l: number,
+  h: number,
+  w: number,
+  shape: number,
+) {
   const r = Math.min(l, h, shape ? l : w) * 0.045;
+  if (shape === 2) {
+    g.ring(l * 0.21, l / 2, 0, h * 0.6, white);
+    g.drum([0, h * 0.6 - 0.05, 0], l * 0.21, 0.1, "#253343", "y", 64);
+    g.drum([0, h * 0.8, 0], l / 2, h * 0.4, white, "y", 64);
+    return;
+  }
   if (shape) {
     g.drum([0, r / 2, 0], l / 2 - r, r, white, "y", 48, l / 2);
     g.drum([0, (r + h * 0.16) / 2, 0], l / 2, h * 0.16 - r, white, "y", 48);

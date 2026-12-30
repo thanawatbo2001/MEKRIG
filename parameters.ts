@@ -15,6 +15,7 @@ export const fields: Record<string, string> = {
   reach: "ระยะแขน|Reach",
   lift: "ระยะยก|Lift",
   length: "ยาว|Length",
+  wall: "ความสูงขอบกล่อง|Bin wall height",
   width: "กว้าง|Width",
   height: "สูง|Height",
   profile: "หน้าตัด|Profile",
@@ -29,6 +30,7 @@ export const fields: Record<string, string> = {
   stations: "สถานี|Stations",
   type: "ชนิด|Type",
   on: "สัญญาณ|Signal",
+  requireHole: "ตรวจรูด้านล่าง|Bottom hole check",
   shape: "รูปทรง|Shape",
 };
 export const units: Record<string, string> = {
@@ -47,6 +49,11 @@ export const options: Record<string, string[]> = {
   mount: ["ลง −Y|Down −Y", "ขึ้น +Y|Up +Y", "+X", "−X", "+Z", "−Z"],
   lighting: ["Coaxial", "Ring", "Square", "Backlight", "ไม่มี|None"],
   type: ["แสง|Photoelectric", "ตรวจจับระยะ|Proximity"],
-  shape: ["กล่อง|Box", "ทรงกระบอก|Cylinder"],
+  requireHole: ["ปิด|Off", "เปิด|On"],
+  shape: [
+    "กล่อง|Box",
+    "ทรงกระบอก|Cylinder",
+    "ทรงกระบอกเจาะรูด้านล่าง|Cylinder with blind bore",
+  ],
   on: ["ปิด|Off", "เปิด|On"],
 };

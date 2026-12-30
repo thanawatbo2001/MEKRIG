@@ -40,6 +40,7 @@ export type Action = {
   point?: number;
   table?: number;
   station?: number;
+  fixedStation?: boolean; // Load at the same world position after each index.
   id: number;
   op: string;
   start: number;
@@ -514,21 +515,28 @@ function transferTimes(
     0,
   ).applyMatrix4(worldOf(scene, item));
   const angle =
-    (dest.d.angle * Math.PI) / 180 +
+    ((a.fixedStation
+      ? parts.find((p) => p.id === dest.id)!.d.angle
+      : dest.d.angle) *
+      Math.PI) /
+      180 +
     (((a.station ?? 1) - 1) * Math.PI * 2) / dest.d.stations;
   const place = (
-    dest.k === 4
-      ? new T.Vector3(
-          108 * Math.cos(angle),
-          82.5 + height,
-          -108 * Math.sin(angle),
-        )
-      : new T.Vector3(
-          dest.k === 15 ? 0 : -dest.d.length / 2 + 45,
-          (dest.k === 15 ? dest.d.height : 60) + height,
-          0,
-        )
+    dest.k === VISION
+      ? new T.Vector3(0, dest.d.wd + height, 0)
+      : dest.k === 4
+        ? new T.Vector3(
+            108 * Math.cos(angle),
+            82.5 + height,
+            -108 * Math.sin(angle),
+          )
+        : new T.Vector3(
+            dest.k === 15 ? 0 : -dest.d.length / 2 + 45,
+            (dest.k === 15 ? dest.d.height : 60) + height,
+            0,
+          )
   ).applyMatrix4(worldOf(scene, dest));
+  if (dest.k === 15 && dest.d.wall > 0) place.y += dest.d.wall + 12;
   const high = Math.max(pick.y, place.y) + p.d.lift;
   const speed = p.setup?.speed ?? 450,
     acc = p.setup?.accel ?? 1800;
@@ -541,6 +549,9 @@ function transferTimes(
   ].map((length) => Math.max(0.001, servo(length, speed, acc, acc).duration));
 }
 
+function isDestination(p: Part) {
+  return [3, 4, 9, 15].includes(p.k) || (p.k === VISION && p.d.mount === 1);
+}
 function handoff(
   parts: Part[],
   scene: Part[],
@@ -551,6 +562,8 @@ function handoff(
   const transfers = blocks
     .filter((b) => b.op === "Transfer" && !b.waiting && b.begin <= time)
     .sort((a, b) => a.begin - b.begin);
+  const heldAtLens = new Map<number, number>();
+  const stacks = new Map<number, number>();
   for (const b of transfers) {
     const robot = scene.find((a) => a.id === b.part),
       item = scene.find((a) => a.id === b.item),
@@ -560,7 +573,7 @@ function handoff(
       !item ||
       !table ||
       item.fixed ||
-      ![3, 4, 9, 15].includes(table.k) ||
+      !isDestination(table) ||
       ![6, 7].includes(item.k)
     )
       continue;
@@ -593,9 +606,23 @@ function handoff(
         : held < up + travel
           ? 0.2 + 0.6 * clip((held - up) / travel, 1)
           : 0.8 + 0.2 * clip((held - up - travel) / down, 1);
+    // Remove only rotations already completed at pickup. Subsequent turns
+    // still carry the part with the table, including after a skipped NG step.
+    const priorTurn =
+      b.fixedStation && table.k === 4
+        ? blocks
+            .filter(
+              (n) =>
+                !n.waiting &&
+                n.part === table.id &&
+                n.op === "Index" &&
+                n.end <= b.begin,
+            )
+            .reduce((sum, n) => sum + n.to - n.from, 0)
+        : 0;
     const station = (b.station ?? 1) - 1;
     const a =
-      (table.d.angle * Math.PI) / 180 +
+      ((table.d.angle - priorTurn) * Math.PI) / 180 +
       (station * 2 * Math.PI) / table.d.stations;
     const bottom = item.asset
       ? -item.asset.geo.boundingBox!.min.y *
@@ -622,8 +649,16 @@ function handoff(
               : x.value * clip((b.end - x.begin) / (x.end - x.begin || 1), 1)),
           0,
         );
-    const dest =
-      table.k !== 4
+    // An upward lens is a holding waypoint, not a physical placement surface.
+    const inspecting = table.k === VISION;
+    const fromCamera = heldAtLens.get(item.id) === robot.id;
+    if (inspecting) heldAtLens.set(item.id, robot.id);
+    else heldAtLens.delete(item.id);
+    const dest = inspecting
+      ? worldOf(scene, table).multiply(
+          new T.Matrix4().makeTranslation(0, table.d.wd + bottom, 0),
+        )
+      : table.k !== 4
         ? worldOf(scene, table).multiply(
             new T.Matrix4().makeTranslation(
               table.k === 15
@@ -636,12 +671,17 @@ function handoff(
         : worldOf(scene, table)
             .multiply(new T.Matrix4().makeRotationY(a))
             .multiply(new T.Matrix4().makeTranslation(108, 82.5 + bottom, 0));
+    const bin = table.k === 15 && table.d.wall > 0;
+    const level = stacks.get(table.id) ?? 0;
+    if (bin) stacks.set(table.id, level + top + bottom);
+    const drop = bin ? Math.max(table.d.wall - level, 0) + 12 : 0;
     const q = new T.Quaternion(),
       s = new T.Vector3(),
       v = new T.Vector3();
     start.decompose(v, q, s);
-    const goal = new T.Vector3().setFromMatrixPosition(dest),
-      clear = Math.max(v.y, goal.y) + robot.d.lift;
+    const goal = new T.Vector3().setFromMatrixPosition(dest);
+    goal.y += level;
+    const clear = Math.max(v.y, goal.y + drop) + robot.d.lift;
     const ease = (u: number) => (1 - Math.cos(Math.PI * clip(u, 1))) / 2;
     const cross = ease((fraction - 0.2) / 0.6);
     const target = v.clone().lerp(goal, cross);
@@ -655,9 +695,20 @@ function handoff(
       ),
       cross,
     );
-    const next = put(scene, item, new T.Matrix4().compose(target, q, s));
+    const objectPos = target.clone();
+    if (drop) {
+      target.y += drop * ease((fraction - 0.8) / 0.2);
+      objectPos.y =
+        target.y -
+        Math.min(drop, 4905 * Math.max(0, held - release - grip) ** 2);
+    }
+    const next = put(scene, item, new T.Matrix4().compose(objectPos, q, s));
     scene[scene.indexOf(item)] = next;
-    if (time <= b.end) {
+    if (
+      time <= b.end ||
+      (inspecting &&
+        !transfers.some((n) => n.part === b.part && n.begin > b.begin))
+    ) {
       const tool = target
         .clone()
         .add(new T.Vector3(0, top, 0))
@@ -666,8 +717,17 @@ function handoff(
 
       scene[scene.indexOf(robot)] = {
         ...robot,
-        tool: rest.lerp(tool, ease(reach)).toArray(),
-        gripped: held >= 0 && held <= release + grip,
+        tool: rest
+          .lerp(
+            tool,
+            (inspecting && elapsed >= approach) ||
+              (fromCamera && elapsed <= approach)
+              ? 1
+              : ease(reach),
+          )
+          .toArray(),
+        gripped:
+          (fromCamera || held >= 0) && (inspecting || held <= release + grip),
       };
     }
   }
@@ -998,6 +1058,7 @@ export function compile(
     for (const a of spec.actions ?? []) {
       if (
         !validTrigger(a) ||
+        (a.fixedStation !== undefined && typeof a.fixedStation !== "boolean") ||
         (a.when !== undefined &&
           ((a.when !== "ok" && a.when !== "ng") ||
             a.after < 0 ||
@@ -1060,7 +1121,7 @@ export function compile(
                 !parts.some(
                   (x) =>
                     x.id === a.table &&
-                    [3, 4, 9, 15].includes(x.k) &&
+                    isDestination(x) &&
                     (x.k !== 4 ||
                       ((a.station ?? 1) >= 1 &&
                         (a.station ?? 1) <= x.d.stations)),

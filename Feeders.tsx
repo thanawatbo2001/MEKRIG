@@ -66,7 +66,7 @@ export function bowl(g: Kit, r: number, dir: number) {
   for (const i of sides)
     g.box([track + i * w * 0.46, 155, -55 * dir], [w * 0.08, 6, 110], chrome);
 }
-function linear(g: Kit, l: number, w: number, gate: number) {
+export function linear(g: Kit, l: number, w: number, gate: number) {
   const rail = Math.min(w * 0.13, 5);
   g.box([0, 5, 0], [l * 0.76, 10, w], graphite, 3);
   g.box([0, 25, 0], [l * 0.75, 32, w], white, 5);
