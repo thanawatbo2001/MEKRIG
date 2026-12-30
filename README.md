@@ -68,3 +68,9 @@ Run `npm run test:sorter` to verify project round-tripping, reach, camera result
 Include the version, browser, steps to reproduce, expected result and what happened. Use a synthetic project. Remove personal details and company data from screenshots and attachments.
 
 ระบุรุ่น เบราว์เซอร์ ขั้นตอนที่ทำ ผลที่คาดหวัง และสิ่งที่เกิดขึ้น ใช้ชิ้นงานสมมติแทนไฟล์บริษัท ตรวจภาพและไฟล์แนบก่อนโพสต์
+
+## Publish a version / ออกรุ่น
+
+ใน GitHub เลือก **Actions → Publish MEKRIG → Run workflow** ใช้สาขา **main** แล้วกด **Run workflow** เพื่อยืนยัน ระบบอ่านเลขรุ่นจาก package.json ทดสอบ สร้าง ZIP และเผยแพร่ใน Releases โดยอัตโนมัติ ถ้าเลขรุ่นซ้ำ ระบบจะหยุดเพื่อรักษาไฟล์เดิม
+
+Run **Publish MEKRIG** manually on main after the version, lockfile and release notes are merged. Pre-release versions such as 0.9.4-beta are marked accordingly. Normal pushes only update the website. If an interrupted upload leaves a draft, check its assets before retrying. To package locally on Linux, run `npm ci`, `npm run build:release` and `bash scripts/package-release.sh` in a clean checkout. The ZIP and checksum appear under `release/`.
