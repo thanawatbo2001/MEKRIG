@@ -1,0 +1,73 @@
+name: Publish MEKRIG
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: mekrig-release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" --jq '.[].ref')
+          if grep -Fxq "refs/tags/v$version" <<<"$refs"; then
+            echo "::error::v$version already exists. Update package.json and package-lock.json first."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npm run test:sorter
+      - run: npm run build:release
+      - run: bash scripts/package-release.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bundle
+          path: release/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: bundle
+      - name: Publish verified ZIP
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          name="MEKRIG-$VERSION"
+          sha256sum -c "$name-SHA256SUMS.txt"
+          unzip -tq "$name.zip"
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          printf 'ดาวน์โหลด **%s.zip** ใน Assets แล้วแตกไฟล์และอ่าน START.txt บนคอมพิวเตอร์ ต้องใช้ Python 3 หรือเว็บเซิร์ฟเวอร์\n\nDownload **%s.zip** under Assets and follow START.txt. Requires Python 3 or a static web server.\n\n[Release notes](https://github.com/%s/blob/%s/CHANGELOG.md)\n' "$name" "$name" "$GH_REPO" "$GITHUB_SHA" > notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "MEKRIG $VERSION" \
+            --notes-file notes.md "${flags[@]}" "$name.zip" "$name-SHA256SUMS.txt"
