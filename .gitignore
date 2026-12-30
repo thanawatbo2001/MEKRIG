@@ -31,3 +31,5 @@ samples/
 !package-lock.json
 !starter-catalog.json
 !tsconfig.json
+
+/release/
