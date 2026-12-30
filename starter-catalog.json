@@ -1,0 +1,10 @@
+[
+  {"category":"cylinder","brand":"AeroLab","model":"AC-32-100","reference":true,"specs":{"bore":32,"stroke":100,"bar":5,"flow":80,"extend":0,"retract":0}},
+  {"category":"cylinder","brand":"Motion Works","model":"PN-50-200","reference":true,"specs":{"bore":50,"stroke":200,"bar":6,"flow":75,"extend":0,"retract":0}},
+  {"category":"slide","brand":"Motion Works","model":"EL-450","reference":true,"specs":{"stroke":450,"speed":800,"acc":3000,"dec":3000}},
+  {"category":"index","brand":"Motion Works","model":"RT-08","reference":true,"specs":{"stations":8,"angle":45,"index":0.4}},
+  {"category":"conveyor","brand":"Line Studio","model":"BC-1200","reference":true,"specs":{"length":1200,"width":300,"speed":200}},
+  {"category":"sensor","brand":"Line Studio","model":"PE-160","reference":true,"specs":{"type":0,"range":160}},
+  {"category":"gripper","brand":"AeroLab","model":"GP-45","reference":true,"specs":{"gripper":1,"tcp":45,"grip":0.18}},
+  {"category":"scara","brand":"Motion Works","model":"SC-500","reference":true,"specs":{"reach":500,"height":340,"lift":100,"speed":520,"accel":2000,"jSpeed":140,"tcp":45,"grip":0.12,"gripper":0}}
+]

@@ -1,0 +1,137 @@
+header .draftBadge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--blue, #165ab1);
+  font-size: 12px;
+  padding: 7px;
+  white-space: nowrap;
+}
+.draftBadge span {
+  color: inherit;
+}
+.draftBadge i {
+  width: 7px;
+  height: 7px;
+  background: #e68c0b;
+  border-radius: 50%;
+}
+header .draftBadge[data-warning="true"],
+.draftDialog [role="alert"] {
+  color: #ad4703;
+}
+[data-theme="dark"]
+  :is(header .draftBadge[data-warning="true"], .draftDialog [role="alert"]) {
+  color: #ffbd76;
+}
+@media (max-width: 1240px) {
+  .draftBadge span {
+    display: none;
+  }
+}
+.draftDialog {
+  width: min(560px, 94vw);
+  max-height: 85vh;
+  padding: 20px;
+  margin: auto;
+  border: 1px solid var(--line, #ced8e5);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px #10233544;
+  background: var(--panel, white);
+  color: var(--ink, #233750);
+}
+.draftDialog::backdrop {
+  background: #07183085;
+}
+.draftBar,
+.draftRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.draftBar {
+  justify-content: space-between;
+}
+.draftBar h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.draftSettings {
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 9px;
+  background: var(--bg, #eef5fc);
+}
+.draftSettings label {
+  margin: 0 0 6px;
+  justify-content: flex-start;
+  gap: 9px;
+  cursor: pointer;
+}
+.draftSettings input {
+  width: 17px;
+  height: 17px;
+  accent-color: #1766ea;
+}
+.draftDialog p,
+.draftRow small {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted, #495f75);
+  display: block;
+}
+.draftRow {
+  border-top: 1px solid var(--line, #dae3ed);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.draftRow > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.draftRow button:first-of-type {
+  color: white;
+  background: #1860c2;
+  border-color: #1860c2;
+}
+.draftRow button {
+  flex-shrink: 0;
+}
+.draftDialog button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.downloadNotice {
+  position: fixed;
+  z-index: 90;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+  width: max-content;
+  max-width: 94vw;
+  background: var(--panel, white);
+  color: var(--ink, #233750);
+  border: 1px solid var(--line, #ced8e5);
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #10233544;
+}
+.downloadNotice strong {
+  display: block;
+  max-width: 45vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.downloadNotice p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.downloadNotice button {
+  flex-shrink: 0;
+}

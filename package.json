@@ -1,0 +1,40 @@
+{
+  "name": "machine-sim",
+  "private": true,
+  "version": "0.9.2-beta",
+  "main": "index.js",
+  "scripts": {
+    "test": "node smoke.mjs",
+    "dev": "vite",
+    "preview": "vite preview",
+    "build": "tsc --noEmit && vite build && node build-pwa.mjs",
+    "build:local": "tsc --noEmit && vite build --mode local-demo",
+    "test:vision": "node vision-test.mjs && node trigger-test.mjs && node vision-feed-test.mjs && node vision-mount-test.mjs && node vision-assembly-test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "type": "module",
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.180.0",
+    "lucide-react": "^1.96.0",
+    "occt-import-js": "^0.0.23",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "three": "^0.180.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3"
+  }
+}

@@ -1,0 +1,173 @@
+.kpi:has(.utilityKpi) {
+  gap: clamp(8px, 1.4vw, 24px);
+  overflow-x: auto;
+}
+.kpi .utilityKpi {
+  color: var(--ink, #183452);
+  gap: 16px;
+  text-align: left;
+  padding: 4px 13px;
+  border-radius: 10px;
+  border-color: var(--line, #cadced);
+  background: var(--bg, #f1f7ff);
+}
+.utilityKpi svg,
+.utilityKpi strong {
+  color: var(--blue, #1165ae);
+}
+.kpi .utilityKpi:hover {
+  border-color: var(--blue, #1165ae);
+}
+.kpi .utilityKpi strong {
+  font-size: 15px;
+}
+@media (max-width: 1150px) {
+  .kpi:has(.utilityKpi) {
+    padding-inline: 10px;
+    font-size: 12px;
+    gap: 9px;
+  }
+  .kpi .utilityKpi {
+    gap: 9px;
+    padding-inline: 8px;
+  }
+  .kpi .constraint {
+    min-width: 80px;
+  }
+}
+.utilityDialog {
+  margin: auto;
+  width: min(880px, 95vw);
+  max-width: 95vw;
+  border: 1px solid var(--line, #d5e0ec);
+  border-radius: 16px;
+  background: var(--panel, white);
+  color: var(--ink, #20344a);
+  box-shadow: 0 20px 80px #061c3944;
+  font-size: 14px;
+}
+.utilityDialog::backdrop {
+  background: #061526aa;
+}
+.utilityDialog form {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.uTitle,
+.uTotals,
+.uLine,
+.uAdd,
+.uActions,
+.uLoad {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.uTitle,
+.uActions {
+  padding: 14px 20px;
+  justify-content: space-between;
+}
+.uTitle h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.uTotals {
+  padding: 14px 20px;
+  background: #122b46;
+  color: white;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  overflow: auto;
+}
+.uTotals small {
+  display: block;
+  color: #b8d6ee;
+  font-size: 12px;
+}
+.uTotals strong {
+  color: #81f1ce;
+  font-size: 18px;
+}
+.uBody {
+  overflow: auto;
+  padding: 18px 20px;
+}
+.utilityDialog label {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+  color: var(--muted, #465f76);
+}
+.utilityDialog label:has(input[type="checkbox"]) {
+  display: flex;
+  justify-content: flex-start;
+}
+.utilityDialog input,
+.utilityDialog label select {
+  width: 100%;
+}
+.utilityDialog input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #1672c9;
+}
+.uLine {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--bg, #f3f7fc);
+  padding: 12px;
+  border-radius: 9px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+.uLoad {
+  padding: 12px 0;
+  align-items: end;
+  border-bottom: 1px solid var(--line, #dae3ef);
+}
+.uLoad label {
+  width: 110px;
+}
+.uLoad label:first-of-type {
+  width: 190px;
+  flex: 1;
+}
+.uLoad label:nth-of-type(2) {
+  width: 78px;
+}
+.uLoad input[type="checkbox"] {
+  margin-bottom: 10px;
+}
+.uLoad button {
+  margin-left: auto;
+}
+.uAdd {
+  margin: 16px 0;
+}
+.utilityDialog p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted, #50667c);
+  margin-top: 10px;
+}
+.utilityDialog .uWarn {
+  color: var(--ink, #723b00);
+  padding: 6px 18px;
+  background: #eb9e261f;
+  margin: 0;
+}
+.uActions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line, #dae3ef);
+}
+.uActions button {
+  padding: 8px 20px;
+}
+.utilityDialog .uActions button.active {
+  background: #1263b9;
+  color: white;
+}

@@ -1,0 +1,68 @@
+.machineBounds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  color: #00668a;
+  font-variant-numeric: tabular-nums;
+}
+.machineBounds text {
+  fill: white;
+  font:
+    bold 12px "Segoe UI",
+    sans-serif;
+}
+.machineBounds output,
+.machineBounds output > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.machineBounds output {
+  position: absolute;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96%;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #102d43f5;
+  box-shadow: 0 3px 12px #08193226;
+  color: #f3faff;
+  font-size: 13px;
+  gap: 6px 14px;
+}
+.machineBounds output b {
+  color: #7bd9fa;
+  font-size: 12px;
+}
+.machineBounds output strong {
+  color: #85f0cf;
+}
+[data-theme="dark"] .machineBounds {
+  color: #78dcff;
+}
+[data-theme="dark"] .machineBounds text {
+  fill: #062838;
+}
+.visionHud ~ .machineBounds output {
+  left: auto;
+  right: 12px;
+  transform: none;
+  flex-direction: column;
+}
+.cameraViews .measureToggle span {
+  color: inherit;
+}
+.cameraViews .measureToggle[aria-pressed="true"] {
+  background: #006688;
+  color: white;
+}
+@media (max-width: 1130px) {
+  .cameraViews .measureToggle span {
+    display: none;
+  }
+}

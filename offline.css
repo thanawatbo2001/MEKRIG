@@ -1,0 +1,67 @@
+.offlineDialog {
+  margin: auto;
+  width: min(460px, 92vw);
+  max-height: 86dvh;
+  overflow: auto;
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--panel, white);
+  color: var(--ink, #20344a);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.offlineDialog::backdrop {
+  background: #0c192e80;
+}
+.offlineDialog h2 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.offlineDialog p {
+  margin-top: 12px;
+}
+.offlineDialog [role="status"] {
+  color: var(--blue);
+  font-weight: 600;
+}
+.offlineDialog div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.updateNotice {
+  position: fixed;
+  z-index: 85;
+  top: 84px;
+  right: 18px;
+  width: min(375px, 92vw);
+  padding: 16px;
+  background: var(--panel, white);
+  color: var(--ink, #20344a);
+  border: 1px solid var(--line, #d6dfeb);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px #08162536;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.updateNotice strong,
+.updateCheck strong {
+  color: var(--blue, #0950cf);
+}
+.updateNotice p,
+.updateCheck p {
+  margin-top: 6px;
+}
+.updateActions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.updateCheck {
+  padding-block: 12px;
+  margin-top: 12px;
+  border-block: 1px solid var(--line, #d6dfeb);
+}

@@ -1,0 +1,141 @@
+.lightMounts {
+  background: var(--bg, #f3f8ff);
+  border: 1px solid var(--line, #d6e3ef);
+  border-radius: 10px;
+  margin-top: 10px;
+  padding: 10px;
+  font-size: 13px;
+}
+.lightMounts strong,
+.lightMounts .mountControls,
+.lightMounts .axisEnds {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lightMounts strong {
+  color: var(--blue, #165db8);
+}
+.lightMounts select {
+  width: 100%;
+  padding: 5px;
+  margin-top: 8px;
+}
+.lightMounts .axisEnds,
+.lightMounts small {
+  color: var(--muted, #516881);
+  font-size: 12px;
+}
+.lightMounts small {
+  display: block;
+  margin-top: 4px;
+}
+.lightMounts .axisEnds {
+  margin-top: 10px;
+  justify-content: space-between;
+}
+.lightMounts .axisTrack {
+  position: relative;
+  height: 10px;
+  background: var(--line, #d6e3ef);
+  border-left: 2px solid;
+  margin: 5px 1px 9px;
+}
+.lightMounts .axisTrack i,
+.lightMounts .axisTrack b {
+  position: absolute;
+  inset-block: 0;
+}
+.lightMounts .axisTrack b {
+  inset-block: -3px;
+  border-left: 2px solid;
+}
+.lightMounts .ringBand {
+  background: #13b89e;
+}
+.lightMounts .coaxBand {
+  background: #558fe7;
+}
+.lightMounts .mountRow {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line, #d6e3ef);
+}
+.lightMounts .mountControls i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.lightMounts .mountControls span {
+  flex: 1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.lightMounts .mountControls input {
+  width: 29%;
+  min-width: 0;
+  padding: 5px;
+}
+.lightMounts .mountControls button {
+  padding: 6px;
+}
+.lightMounts small.mountWarning {
+  color: #a34107;
+}
+[data-theme="dark"] .lightMounts small.mountWarning {
+  color: #ffbe72;
+}
+.lightMounts .lampOutput > div,
+.lightMounts .lampOutput label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+.lightMounts .lampOutput button {
+  padding: 4px 7px;
+  min-width: 70px;
+  font-size: 13px;
+}
+.lightMounts .lampOutput button[aria-pressed="true"] {
+  background: #116955;
+  border-color: #218b75;
+  color: white;
+}
+.lightMounts .lampOutput i {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #70829a;
+  border-radius: 50%;
+}
+.lightMounts .lampOutput select {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+  padding: 4px;
+}
+.lightMounts .lampOutput label {
+  font-size: 12px;
+  color: var(--muted, #516881);
+}
+.lightMounts .lampOutput input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+  accent-color: var(--blue, #1766ea);
+}
+.lightMounts .lampOutput output {
+  color: var(--blue, #165db8);
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lightMounts .lampNote {
+  margin-top: 7px;
+  border-top: 1px solid var(--line, #d6e3ef);
+  padding-top: 7px;
+}

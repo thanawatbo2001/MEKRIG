@@ -1,0 +1,70 @@
+.partMenu {
+  position: fixed;
+  z-index: 80;
+  width: 238px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel, #fff);
+  border: 1px solid var(--line, #d6dfeb);
+  border-radius: 12px;
+  box-shadow:
+    0 10px 35px #07132642,
+    0 2px 6px #0713261f;
+  padding: 6px;
+  outline: none;
+}
+.partMenuName,
+.partMenu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+.partMenuName {
+  color: var(--blue, #175ebe);
+  background: #448ae516;
+  border-radius: 7px;
+  margin-bottom: 4px;
+}
+.partMenuName strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.partMenuName small {
+  margin-left: auto;
+  color: var(--muted, #5d6e83);
+}
+.partMenuName svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.partMenu button[role="menuitem"] {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: inherit;
+}
+.partMenu button[role="menuitem"]:is(:hover, :focus-visible):enabled {
+  color: var(--blue, #175ebe);
+  background: #438ded22;
+}
+.partMenu button.removeItem {
+  color: #bf313e;
+}
+[data-theme="dark"] .partMenu button.removeItem {
+  color: #ff9b98;
+}
+.partMenu button.removeItem:is(:hover, :focus-visible):enabled {
+  background: #e747491a;
+  color: #bf313e;
+}
+.partMenu hr {
+  margin: 4px 6px;
+  border-color: var(--line, #dce4ee);
+}

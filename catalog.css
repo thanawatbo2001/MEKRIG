@@ -1,0 +1,446 @@
+.cm {
+  --rule: var(--line, #d5e0ef);
+  --sub: var(--muted, #546780);
+  --accent: var(--blue, #145fc0);
+  margin: auto;
+  width: min(970px, 96vw);
+  height: min(680px, 94dvh);
+  max-height: 94dvh;
+  color: var(--ink, #233750);
+  background: var(--panel, #fff);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  box-shadow: 0 24px 72px #06122566;
+  overflow: hidden;
+}
+.cm[open],
+.cmEdit,
+.cmDetail,
+.cmUse {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.cm::backdrop {
+  background: rgb(5 14 30 / 58%);
+  backdrop-filter: blur(3px);
+}
+.cm h2,
+.cm h3,
+.cm p,
+.cm label {
+  margin: 0;
+}
+.cm h2 {
+  font-size: 19px;
+  font-weight: 650;
+}
+.cm h3 {
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cm button,
+.cm input,
+.cm select,
+.cm textarea {
+  font: inherit;
+  font-size: 13px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  min-width: 0;
+}
+.cm button:focus-visible,
+.cm input:focus,
+.cm textarea:focus,
+.cm select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.cm button.cmPrimary {
+  background: #1865c4;
+  color: #fff;
+  border-color: #3079d3;
+  font-weight: 600;
+}
+.cm button.cmPrimary:hover {
+  background: #2273d6;
+}
+.cm small,
+.cm p {
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.cmHead,
+.cmFilters,
+.cmLine,
+.cmActions,
+.cmImport,
+.cmEmpty {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cmHead,
+.cmFilters,
+.cmImport {
+  padding: 15px 21px;
+  border-bottom: 1px solid var(--rule);
+}
+.cmSpacer {
+  flex: 1;
+}
+.cmHead > svg {
+  color: var(--accent);
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+}
+.cmHead > div {
+  min-width: 0;
+}
+.cmHead small,
+.cmList small,
+.cmList strong,
+.cmUse button div {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cm .cmClose {
+  background: none;
+  border-color: transparent;
+  margin-left: 5px;
+}
+.cmFilters {
+  padding-block: 13px;
+}
+.cmFilters > div {
+  position: relative;
+  flex: 1;
+}
+.cmFilters > div > svg {
+  position: absolute;
+  top: 11px;
+  left: 12px;
+  color: var(--sub);
+}
+.cmFilters input {
+  padding-left: 36px;
+}
+.cmFilters select {
+  width: 21%;
+}
+.cmFilters small {
+  margin-left: 10px;
+  white-space: nowrap;
+}
+.cmBody {
+  display: grid;
+  grid-template-columns: 53% 47%;
+  flex: 1;
+  min-height: 0;
+}
+.cmList,
+.cmInfo,
+.cmForm {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.cmList {
+  background: var(--bg, #f4f7fc);
+  padding: 12px;
+  border-right: 1px solid var(--rule);
+}
+.cmList button {
+  display: grid;
+  grid-template-columns: 36px 1fr minmax(70px, 36%) 16px;
+  gap: 11px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  padding: 11px 12px;
+  margin-bottom: 5px;
+  background: transparent;
+  border-color: transparent;
+}
+.cmList button:hover {
+  background: var(--panel, #fff);
+  border-color: var(--rule);
+}
+.cmList button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 13%, var(--panel, #fff));
+  border-color: var(--accent);
+}
+.cmList button[aria-pressed="true"] strong,
+.cmList button[aria-pressed="true"] > svg:last-child {
+  color: var(--accent);
+}
+.cmList button > div {
+  min-width: 0;
+}
+.cmList button > svg:first-child {
+  color: var(--accent);
+  width: 36px;
+  height: 36px;
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  border-radius: 9px;
+  padding: 8px;
+}
+.cmList button > svg:last-child {
+  color: var(--sub);
+}
+.cmList button > small {
+  text-align: right;
+}
+.cmList strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.cmEmpty {
+  flex-direction: column;
+  padding: 44px 0;
+  color: var(--sub);
+}
+.cmEmpty button {
+  display: flex;
+  width: max-content;
+  color: var(--accent);
+}
+.cmInfo {
+  padding: 20px 24px;
+  flex: 1;
+}
+.cmInfo h3 {
+  display: block;
+  font-size: 23px;
+  overflow-wrap: anywhere;
+  margin: 3px 0 10px;
+}
+.cmInfo small {
+  overflow-wrap: anywhere;
+}
+.cm p.cmRef {
+  padding: 8px 11px;
+  border-radius: 7px;
+  color: #845009;
+  background: #fef3d7;
+  font-size: 12px;
+}
+[data-theme="dark"] .cm p.cmRef {
+  color: #ffda90;
+  background: #463c2b;
+}
+.cm dl {
+  margin: 11px 0 14px;
+  font-size: 14px;
+}
+.cm dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.cm dt {
+  color: var(--sub);
+}
+.cm dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.cmUse,
+.cmActions {
+  border-top: 1px solid var(--rule);
+  padding: 14px 23px;
+  gap: 8px;
+}
+.cmUse button {
+  justify-content: center;
+  font-size: 14px;
+}
+.cm button.cmApply {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.cmUse button svg {
+  flex: none;
+}
+.sheetLink {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--blue, #145fc0);
+  font-size: 13px;
+  margin: 5px 0 14px;
+}
+.sheetLink:hover {
+  text-decoration: underline;
+}
+.cmEdit {
+  flex: 1;
+}
+.cmForm {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+}
+.cmForm > div {
+  padding: 20px 24px;
+}
+.cmForm > div + div {
+  border-left: 1px solid var(--rule);
+  background: var(--bg, #f5f8fd);
+}
+.cmForm p {
+  margin: 9px 0;
+}
+.cmGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.cm label {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+  color: var(--sub);
+  font-size: 13px;
+  min-width: 0;
+}
+.cm label input,
+.cm label select {
+  width: 100%;
+  font-size: 14px;
+}
+.cm label.cmCheck {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+}
+.cm label.cmCheck input {
+  width: 16px;
+  height: 16px;
+}
+.cm label.cmMatch,
+.cm .cmMatch input {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.cmPaste {
+  margin-top: 18px;
+  padding: 14px;
+  background: var(--bg, #f1f6fc);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+.cmPaste h3,
+.cmPaste .cmLine small {
+  color: var(--accent);
+}
+.cmPaste textarea {
+  display: block;
+  width: 100%;
+  height: 72px;
+  border: 1px solid var(--rule);
+  background: white;
+  resize: vertical;
+  line-height: 1.5;
+  margin: 9px 0;
+}
+.cmActions {
+  justify-content: flex-end;
+}
+.cmError,
+.cmNotice {
+  padding: 9px 22px;
+  font-size: 13px;
+  background: #ddf6ec;
+  color: #105c48;
+}
+.cmError {
+  background: #ffeaeb;
+  color: #992f3a;
+}
+[data-theme="dark"] .cmError {
+  background: #572d38;
+  color: #ffbdc5;
+}
+[data-theme="dark"] .cmNotice {
+  background: #123f3b;
+  color: #95e6c8;
+}
+.cmImport {
+  background: var(--bg, #f4f7fd);
+}
+.cmImport .cmCheck {
+  margin: 0;
+}
+.catalogLaunch,
+.catalogSave {
+  font-size: 13px;
+  justify-content: center;
+  width: 100%;
+  margin-top: 7px;
+  color: var(--blue, #135cb6);
+  padding: 8px 4px;
+}
+.catalogTag {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: var(--blue, #135cb6);
+}
+.catalogTag .sheetLink {
+  margin: 3px 0;
+}
+@media (max-height: 735px) {
+  .cmHead,
+  .cmFilters,
+  .cmUse,
+  .cmActions {
+    padding-block: 9px;
+  }
+  .cmForm > div {
+    padding: 12px 18px;
+  }
+  .cmForm label {
+    margin-top: 7px;
+  }
+  .cmPaste {
+    padding: 10px;
+    margin-top: 10px;
+  }
+  .cmPaste textarea {
+    height: 63px;
+  }
+}
+
+.driveCard select {
+  width: 59%;
+  font-size: 13px;
+  padding: 6px;
+}
+.driveCard label {
+  font-size: 13px;
+}
+.driveCard small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted, #536780);
+  line-height: 1.5;
+}
+.driveCard small:empty {
+  display: none;
+}
+.driveCard p {
+  line-height: 1.55;
+}

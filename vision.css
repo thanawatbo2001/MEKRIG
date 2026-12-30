@@ -1,0 +1,753 @@
+.visionSettings {
+  background: var(--bg, #f3f8ff);
+  border: 1px solid var(--line, #d6e3ef);
+  border-radius: 10px;
+  padding: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.visionSettings strong,
+.visionSettings > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--blue, #165db8);
+}
+.visionSettings label {
+  margin-top: 7px;
+  gap: 4px;
+}
+.visionSettings label:has([type="checkbox"]) {
+  justify-content: flex-start;
+  gap: 7px;
+  margin: 10px 0;
+}
+.visionSettings label input,
+.visionSettings label select {
+  padding: 5px;
+  width: 41%;
+}
+.visionSettings label select {
+  width: 51%;
+}
+.visionSettings label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+}
+.visionSettings > div {
+  padding-top: 9px;
+  margin: 10px 0 5px;
+  border-top: 1px solid var(--line, #d6e3ef);
+}
+.visionSettings b {
+  font-size: 14px;
+  margin-left: auto;
+}
+.visionSettings small {
+  color: var(--muted, #516881);
+  display: block;
+  font-size: 12px;
+}
+.visionSettings .lensHint {
+  margin-top: 4px;
+  white-space: normal;
+}
+.visionHud {
+  position: absolute;
+  top: 74px;
+  left: 12px;
+  z-index: 3;
+  width: 208px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 150px);
+  overflow: auto;
+  background: #172333f5;
+  border: 1px solid #45637f;
+  color: #dceafa;
+  box-shadow: 0 5px 22px #00142924;
+  border-radius: 12px;
+  font-size: 12px;
+  scrollbar-width: thin;
+}
+.visionHud button.visionTop {
+  display: flex;
+  background: transparent;
+  border: 0;
+  gap: 6px;
+  color: #dceafa;
+  padding: 10px;
+  width: 100%;
+  font-size: 12px;
+}
+.visionTop b {
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.visionTop strong {
+  letter-spacing: 1px;
+}
+.visionTop svg:first-child {
+  color: #78caff;
+}
+.visionHud select {
+  display: block;
+  width: calc(100% - 20px);
+  color: #deeeff;
+  background: #213347;
+  border-color: #445c73;
+  margin: 0 10px 7px;
+  padding: 4px;
+}
+.visionReadout {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+.visionReason {
+  padding: 3px 10px 8px;
+  color: #b6cde1;
+  overflow-wrap: anywhere;
+}
+.visionMode {
+  display: flex;
+  gap: 4px;
+  margin: 0 9px;
+}
+.visionMode button {
+  flex: 1;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px;
+  color: #c7d9eb;
+  background: #253447;
+  border-color: #455971;
+}
+.visionMode button[aria-pressed="true"] {
+  color: #a6ddff;
+  background: #124474;
+  border-color: #4a9eda;
+}
+.visionMode button[aria-pressed="true"]:nth-child(2) {
+  color: #72f5c1;
+  background: #104535;
+  border-color: #24b389;
+}
+.visionMode button[aria-pressed="true"]:last-child {
+  color: #ffb2b2;
+  background: #5b2935;
+  border-color: #e35a73;
+}
+.visionHud small {
+  display: block;
+  color: #a9bfd4;
+  font-size: 11px;
+  padding: 6px 10px;
+}
+.lane .block i.captureTick {
+  pointer-events: none;
+  height: 100%;
+  top: 0;
+  width: 2px;
+  min-width: 2px;
+  padding: 0;
+  background: #ffe27b;
+}
+.inspectClock {
+  white-space: nowrap;
+}
+.diag + .visionHud {
+  top: 120px;
+}
+
+main > section:has(> .visionHud) {
+  container: inspection / size;
+}
+.visionMode button:disabled {
+  cursor: default;
+}
+@container inspection (height < 460px) {
+  .visionHud {
+    top: 12px;
+    max-height: calc(100% - 24px);
+    width: 184px;
+  }
+  .visionHud button.visionTop {
+    padding: 7px;
+  }
+  .visionHud .visionMode button {
+    padding: 4px;
+  }
+  .visionReason {
+    padding: 2px 10px 5px;
+  }
+  .visionHud small {
+    padding: 4px 10px;
+  }
+  .visionHud ~ nav.cameraViews {
+    top: 10px;
+    right: 54px;
+    left: auto;
+    transform: none;
+    max-width: calc(100% - 260px);
+  }
+  .visionHud ~ nav.bottom {
+    bottom: 8px;
+  }
+}
+@container inspection (width < 650px) {
+  .visionHud {
+    width: 160px;
+    left: 6px;
+    font-size: 11px;
+  }
+  .visionHud button.visionTop {
+    gap: 4px;
+  }
+  .visionHud ~ nav.cameraViews button {
+    font-size: 12px;
+    padding: 4px;
+  }
+}
+
+.triggerEditor {
+  margin: 8px 0;
+  padding: 6px 8px 10px;
+  min-width: 0;
+  border: 1px solid var(--line, #c8d9eb);
+  background: var(--panel, #fff);
+  color: var(--ink, #173451);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.triggerEditor legend {
+  padding: 0 5px;
+  color: var(--blue, #145bb2);
+  font-weight: 600;
+}
+.triggerEditor small {
+  margin-top: 7px;
+  display: block;
+  font-size: 12px;
+  color: var(--muted, #45617d);
+  white-space: normal;
+}
+.visionSettings .triggerEditor label,
+#triggerOptions label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 5px 0 0;
+}
+.visionSettings .triggerEditor select,
+#triggerOptions select {
+  width: 62%;
+  min-width: 0;
+  padding: 4px;
+}
+#triggerOptions {
+  background: var(--bg, #f3f8ff);
+  color: var(--ink, #173451);
+  padding: 10px 14px 14px;
+  border: 1px solid var(--line, #cfdfef);
+  width: min(324px, 94vw);
+  border-radius: 12px;
+  box-shadow: 0 10px 48px #03162d55;
+  margin: auto;
+}
+#triggerOptions > button {
+  margin-left: auto;
+}
+#triggerOptions::backdrop {
+  background: #04152d38;
+}
+.visionTotals {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 10px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.visionTotals b:first-child {
+  color: #54edbe;
+}
+.visionTotals b:nth-child(2) {
+  color: #ff94a0;
+}
+.visionTotals span {
+  color: #f7d48e;
+}
+.visionHud .shootNow {
+  width: calc(100% - 18px);
+  margin: 0 9px 7px;
+  padding: 4px;
+  color: #ceeeff;
+  background: #0c528e;
+  border-color: #4a96df;
+  justify-content: center;
+}
+.lane .block i.pauseStripe {
+  pointer-events: none;
+  top: 0;
+  height: 100%;
+  padding: 0;
+  background: repeating-linear-gradient(
+    120deg,
+    #ffcd5044 0 4px,
+    transparent 4px 8px
+  );
+  border-inline: 1px solid #ffdd72;
+}
+
+.lane i.missedTrigger {
+  top: 0;
+  padding: 0;
+  width: 0;
+  height: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 5px solid transparent;
+  border-top: 8px solid #ec6348;
+  z-index: 2;
+  transform: translateX(-50%);
+  cursor: help;
+}
+
+.stepLoad {
+  background: #192430;
+  color: #dfeeff;
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+}
+.stepLoad a {
+  color: #7dd4ff;
+}
+.visionHud .opticalPanel {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  width: 100%;
+  padding: 0 9px 7px;
+  border: 0;
+  background: transparent;
+  color: #def0ff;
+  font-size: 12px;
+}
+.visionHud .opticalPanel:modal {
+  inset: 0;
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  width: min(1120px, 92vw);
+  height: 90dvh;
+  padding: 12px 18px;
+  background: #142131;
+  border-radius: 14px;
+  border: 1px solid #475e77;
+  box-shadow: 0 12px 42px #03081070;
+  font-size: 14px;
+}
+.opticalPanel::backdrop {
+  background: #040c19bd;
+}
+.opticalPanel .feedView {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #080f18;
+  border-radius: 6px;
+  height: 138px;
+  container-type: size;
+  cursor: zoom-in;
+  border: 1px solid #465c73;
+}
+.opticalPanel .sensorImage {
+  position: relative;
+  overflow: hidden;
+  min-width: 1px;
+  min-height: 1px;
+  pointer-events: none;
+}
+.opticalPanel .inspectionBounds {
+  position: absolute;
+  border: 1px dashed;
+  filter: drop-shadow(0 0 1px #07101c);
+}
+.opticalPanel:modal .inspectionBounds {
+  border-width: 2px;
+}
+.opticalPanel:modal .feedView {
+  flex: 1;
+  min-height: 120px;
+  cursor: zoom-out;
+}
+.opticalPanel .crosshair {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#7effeb88, #7effeb88) center/1px 100% no-repeat,
+    linear-gradient(#7effeb88, #7effeb88) center/100% 1px no-repeat;
+  filter: drop-shadow(0 1px 1px #152939b5);
+}
+.opticalPanel .crosshair:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 13%;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  border: 1px solid #fff9;
+}
+.opticalPanel .feedTools,
+.opticalPanel .feedMeta,
+.opticalPanel .feedTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.opticalPanel .feedTools {
+  margin-top: 5px;
+}
+.visionHud .opticalPanel button {
+  color: #daecff;
+  background: #25384b;
+  border: 1px solid #435b71;
+  border-radius: 5px;
+  padding: 2px 5px;
+  font-size: 11px;
+  height: 24px;
+  justify-content: center;
+  font-weight: 600;
+}
+.visionHud .opticalPanel button:hover {
+  background: #274a70;
+}
+.visionHud .opticalPanel button[aria-pressed="true"] {
+  background: #144979;
+  border-color: #4ba2ed;
+  color: #c2eeff;
+}
+.visionHud .opticalPanel button svg {
+  width: 14px;
+  height: 14px;
+}
+.visionHud .opticalPanel .feedTools button:first-child {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+  color: #8aeedc;
+}
+.visionHud .opticalPanel:modal button {
+  padding: 6px 14px;
+  height: 32px;
+  font-size: 14px;
+}
+.visionHud .opticalPanel:modal .feedTools button:first-child {
+  flex: none;
+}
+.visionHud .opticalPanel:modal .feedTools button:last-child {
+  margin-left: auto;
+}
+.opticalPanel:modal .feedTools {
+  gap: 8px;
+  margin: 10px 0;
+}
+.opticalPanel .feedTitle {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.opticalPanel .feedMeta {
+  gap: 16px;
+  color: #b6c9df;
+  padding-top: 10px;
+  border-top: 1px solid #32445b;
+  flex-wrap: wrap;
+}
+.opticalPanel .feedMeta strong {
+  color: #f1f6ff;
+  margin-right: 8px;
+}
+.opticalPanel .feedMeta button {
+  margin-left: auto;
+}
+.visionHud .visionTotals b {
+  font-size: inherit;
+}
+@container inspection (height < 460px) {
+  .opticalPanel:not(:modal) .feedView {
+    height: 94px;
+  }
+  .visionHud .opticalPanel {
+    padding-bottom: 4px;
+  }
+  .visionHud .visionTotals {
+    padding-bottom: 4px;
+  }
+}
+@container inspection (height < 310px) {
+  .opticalPanel:not(:modal) .feedView {
+    height: 76px;
+  }
+}
+@container inspection (width < 650px) {
+  .visionHud .opticalPanel:not(:modal) button {
+    padding: 2px 3px;
+  }
+}
+
+.opticalPanel .exposureSteps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto;
+  padding: 0 12px;
+  border-inline: 1px solid #3a5369;
+}
+.opticalPanel .exposureSteps strong {
+  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+  text-align: center;
+}
+.visionHud .opticalPanel:modal .feedTools .exposureSteps button {
+  padding-inline: 8px;
+  margin: 0;
+}
+.visionHud .opticalPanel:modal .feedTools > button:last-child {
+  margin-left: 0;
+}
+@media (max-width: 820px) {
+  .opticalPanel:modal .feedTools {
+    flex-wrap: wrap;
+  }
+}
+
+.shotHistory {
+  padding: 6px 10px;
+  max-height: 140px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+.shotHistory summary {
+  cursor: pointer;
+  color: #9edaff;
+}
+.shotHistory strong {
+  display: block;
+  margin-top: 6px;
+}
+.shotHistory div div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.visionHud.gridHud {
+  width: min(440px, 64%);
+  background: #101e2ef7;
+  padding: 0 10px 10px;
+}
+.gridHud button.visionTop {
+  padding: 10px 2px;
+}
+.gridHud .visionTop b {
+  font-weight: 500;
+  color: #a7c5df;
+}
+.gridToolbar,
+.cameraTile > span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+.gridToolbar {
+  margin-bottom: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #344960;
+}
+.gridToolbar > strong {
+  font-size: 14px;
+}
+.gridToolbar button,
+.visionHud button.toGrid {
+  color: #bcdeff;
+  background: #21374e;
+  border-color: #395777;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.visionHud button.toGrid {
+  margin: 0 auto 8px;
+  width: calc(100% - 20px);
+  justify-content: center;
+}
+.cameraGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+}
+.cameraGrid button.cameraTile {
+  display: block;
+  padding: 0;
+  background: #1b2c40;
+  border: 1px solid #384e67;
+  border-radius: 9px;
+  overflow: hidden;
+  color: #e5effb;
+  text-align: left;
+  font-size: 13px;
+  cursor: zoom-in;
+}
+.cameraGrid .cameraTile[data-status="NG"] {
+  border-color: #fa8690;
+}
+.cameraGrid button.cameraTile:hover,
+.visionHud button.toGrid:hover,
+.gridToolbar button:hover {
+  border-color: #82d6ff;
+  background: #253e57;
+}
+.cameraTile > span {
+  color: inherit;
+  padding: 6px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.cameraTile strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cameraTile b {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #284663;
+  color: #b2dfff;
+}
+.cameraTile[data-status="OK"] b {
+  color: #70f6ce;
+  background: #10483f;
+}
+.cameraTile[data-status="NG"] b {
+  color: #ffc3ca;
+  background: #782c40;
+}
+.cameraTile > .tileImage {
+  container-type: size;
+  aspect-ratio: 1.85;
+  background: #090f18;
+  justify-content: center;
+  padding: 0;
+  color: #597089;
+}
+.tileImage img {
+  height: auto;
+  object-fit: fill;
+}
+.cameraTile > span:last-child {
+  color: #aac4dc;
+  font-size: 12px;
+}
+.cameraTile span:last-child svg {
+  margin-left: auto;
+  width: 14px;
+}
+.gridRenderer {
+  position: fixed;
+  width: 320px;
+  height: 320px;
+  visibility: hidden;
+  pointer-events: none;
+}
+@container inspection (width < 560px) {
+  .visionHud.gridHud {
+    width: min(356px, calc(100% - 12px));
+  }
+}
+
+@container inspection (width >= 760px) {
+  .visionHud.gridHud:has(.cameraTile:nth-child(5)) {
+    width: min(620px, 74%);
+  }
+}
+@container inspection (height < 600px) {
+  .visionHud.gridHud {
+    top: 52px;
+    max-height: calc(100% - 104px);
+  }
+  .gridHud button.visionTop,
+  .cameraTile > span:not(.tileImage) {
+    padding-block: 3px;
+  }
+  .gridToolbar {
+    padding-top: 4px;
+    margin-bottom: 4px;
+  }
+  .cameraTile > .tileImage {
+    max-height: clamp(50px, 50cqh - 146px, 108px);
+  }
+}
+@container inspection (height < 460px) {
+  .visionHud.gridHud {
+    top: 12px;
+    max-height: calc(100% - 24px);
+  }
+}
+
+.cameraSignal,
+.visionRoute {
+  margin: 0 9px 7px;
+  border-radius: 6px;
+  background: #25394f;
+  color: #b9ddff;
+  padding: 5px 7px;
+  font-variant-numeric: tabular-nums;
+}
+.cameraSignal {
+  display: flex;
+  justify-content: space-between;
+}
+.cameraSignal strong::before {
+  content: "";
+  display: inline-block;
+  margin-right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cameraSignal[data-phase="Busy"],
+.cameraTile[data-phase="Busy"] em {
+  color: #ffcd72;
+}
+.cameraTile em {
+  margin-left: auto;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.visionRoute {
+  background: #104535;
+  color: #93f9d7;
+  overflow-wrap: anywhere;
+}
+.visionRoute[data-ng="true"] {
+  background: #552837;
+  color: #ffc2c8;
+}
+.editor label select[aria-label="Inspection result"] {
+  width: 75px;
+}
+.timing .lane button.block[data-result="ok"]:not(.waiting) {
+  background: #06775c;
+}
+.timing .lane button.block[data-result="ng"]:not(.waiting) {
+  background: #ac2945;
+}
