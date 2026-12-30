@@ -189,12 +189,16 @@ export function useRecovery(snapshot: Snapshot, title: string, tr: Tr) {
     attempt(0);
     show(false);
   }
-  const warning = failed || listError || blocked;
+  const paused = enabled && blocked;
+  const warning = failed || listError || paused || !enabled;
+  const cadHint = tr(
+    "งานนี้มี CAD จึงพักบันทึกอัตโนมัติทั้งโปรเจกต์ บันทึก JSON ก่อนปิด หรืออนุญาตให้เก็บ CAD ในเบราว์เซอร์นี้|CAD pauses autosave for the whole project. Save a JSON file before closing or allow CAD storage in this browser.",
+  );
   const status = tr(
     !enabled
       ? "ปิดบันทึกอัตโนมัติ|Autosave off"
       : blocked
-        ? "พักบันทึก CAD|CAD paused"
+        ? "พักบันทึกอัตโนมัติ|Autosave paused"
         : failed || listError
           ? "ตรวจพื้นที่จัดเก็บ|Storage error"
           : saved
@@ -327,18 +331,18 @@ export function useRecovery(snapshot: Snapshot, title: string, tr: Tr) {
         className="draftBadge"
         data-warning={warning}
         onClick={openManager}
-        aria-label={label}
+        aria-label={paused ? label + " · " + cadHint : label}
         title={
           label +
           " · " +
-          status +
+          (paused ? cadHint : status) +
           (dirty
             ? " · " + tr("ยังไม่ยืนยันการบันทึก JSON|JSON save unconfirmed")
             : "")
         }
       >
         {warning ? <AlertTriangle /> : <HardDrive />}
-        <span>{status}</span>
+        <span role="status">{status}</span>
         {dirty && (
           <i aria-label={tr("ยังไม่ยืนยันการบันทึก JSON|JSON save unconfirmed")} />
         )}
@@ -403,13 +407,7 @@ export function useRecovery(snapshot: Snapshot, title: string, tr: Tr) {
                 ? tr("ยังไม่ยืนยันการบันทึก JSON|JSON save unconfirmed")
                 : tr("ไม่มีการแก้ไขค้าง|No pending edits")}
             </p>
-            {enabled && blocked && (
-              <p>
-                {tr(
-                  "พักบันทึกทั้งโปรเจกต์จนกว่าจะอนุญาต หรือส่งออก JSON เอง|Autosave pauses for the entire project until allowed. You can still export JSON.",
-                )}
-              </p>
-            )}
+            {paused && <p className="cadHint">{cadHint}</p>}
             {(failed || listError) && (
               <div role="alert">
                 {tr(

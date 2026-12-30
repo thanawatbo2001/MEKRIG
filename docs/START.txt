@@ -1,4 +1,4 @@
-MEKRIG 0.9.3 Beta  |  คู่มือเริ่มต้น  /  Quick start
+MEKRIG 0.9.4 Beta  |  คู่มือเริ่มต้น  /  Quick start
 
 แตก ZIP ทั้งหมดก่อน ใช้ Chrome หรือ Edge บนคอมพิวเตอร์ที่รองรับ WebGL 2
 หากติดตั้ง Python 3 แล้ว เปิด Terminal ในโฟลเดอร์เดียวกับ START.txt และรัน

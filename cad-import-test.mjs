@@ -1,9 +1,10 @@
+import { headers } from "./pages-headers-test-helper.mjs";
 import { readFile } from "node:fs/promises";
 import { preview } from "vite";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { downloadProject } from "./project-download-helper.mjs";
-const server = await preview({ preview: { host: "127.0.0.1", port: 4187 } });
+const server = await preview({ preview: { headers, host: "127.0.0.1", port: 4187 } });
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
@@ -76,7 +77,7 @@ try {
   });
   await upload("cube.step", cube);
   await idle();
-  await page.locator(".draftBadge").filter({ hasText: "พักบันทึก CAD" }).waitFor();
+  await page.locator(".draftBadge").filter({ hasText: "พักบันทึกอัตโนมัติ" }).waitFor();
   console.log("PASS size warning, cancel, timeout, terminate and retry STEP");
   await upload("bad.stl", Buffer.from("not a model"));
   await page.locator(".error").click();

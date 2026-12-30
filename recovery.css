@@ -17,11 +17,25 @@ header .draftBadge {
   border-radius: 50%;
 }
 header .draftBadge[data-warning="true"],
+.draftDialog .cadHint {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-weight: 600;
+}
+.draftDialog .cadHint {
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+header .draftBadge[data-warning="true"],
+.draftDialog .cadHint,
 .draftDialog [role="alert"] {
   color: #ad4703;
 }
 [data-theme="dark"]
-  :is(header .draftBadge[data-warning="true"], .draftDialog [role="alert"]) {
+  :is(
+    header .draftBadge[data-warning="true"],
+    .draftDialog .cadHint,
+    .draftDialog [role="alert"]
+  ) {
   color: #ffbd76;
 }
 @media (max-width: 1240px) {

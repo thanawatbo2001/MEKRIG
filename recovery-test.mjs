@@ -1,8 +1,9 @@
+import { headers } from "./pages-headers-test-helper.mjs";
 import { preview } from "vite";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { downloadProject } from "./project-download-helper.mjs";
-const server = await preview({ preview: { host: "127.0.0.1", port: 4187 } });
+const server = await preview({ preview: { headers, host: "127.0.0.1", port: 4187 } });
 const browser = await chromium.launch({
   ...(process.env.CHROME_PATH
     ? { executablePath: process.env.CHROME_PATH }
@@ -80,13 +81,14 @@ try {
   await q
     .locator('input[accept^=".stl"]')
     .setInputFiles({ name: "demo.stl", mimeType: "model/stl", buffer: stl });
-  await status(q, "พักบันทึก CAD");
+  await status(q, "พักบันทึกอัตโนมัติ");
   await title(q).fill("Test");
   await open(q);
+  assert.match(await q.locator(".cadHint").innerText(), /ทั้งโปรเจกต์.*JSON ก่อนปิด/);
   await q.waitForTimeout(1100);
   assert.equal(await rows(q).count(), 2);
   assert.equal(await rows(q).filter({ hasText: "CAD" }).count(), 0);
-  await q.getByLabel(/อนุญาตให้เก็บ CAD/).check();
+  await q.getByRole("checkbox", { name: /อนุญาตให้เก็บ CAD/ }).check();
   await status(q, "บันทึกในเครื่องแล้ว");
   await rows(q).nth(2).waitFor();
   assert.equal(await rows(q).filter({ hasText: "CAD" }).count(), 1);
@@ -96,13 +98,13 @@ try {
     .filter({ hasText: "CAD" })
     .getByText("กู้คืน", { exact: true })
     .click();
-  await status(p, "พักบันทึก CAD");
+  await status(p, "พักบันทึกอัตโนมัติ");
   let requests = 0;
   p.on("download", () => requests++);
   const prompt = p.waitForEvent("dialog");
   const click = p.getByTitle("บันทึกโปรเจกต์", { exact: true }).click();
   const warningCAD = await prompt;
-  assert.match(warningCAD.message(), /CAD/);
+  assert.match(warningCAD.message(), /CAD ต้นฉบับ.*ซ่อนพาร์ท.*บริษัท/s);
   assert.match(warningCAD.message(), /จำนวนไฟล์ 1/);
   await warningCAD.dismiss();
   await click;
