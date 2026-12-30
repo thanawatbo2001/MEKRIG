@@ -1,10 +1,11 @@
+import { headers } from "./pages-headers-test-helper.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
 import { downloadProject } from "./project-download-helper.mjs";
 
-const server = await preview({ preview: { host: "127.0.0.1", port: 4193 } });
+const server = await preview({ preview: { headers, host: "127.0.0.1", port: 4193 } });
 const url = server.resolvedUrls.local[0];
 const context = await chromium.launchPersistentContext("", {
   ...(process.env.CHROME_PATH
@@ -19,7 +20,14 @@ context.on("weberror", (e) => errors.push(e.error().message));
 
 async function open(query) {
   const page = await context.newPage();
+  page.on("console", (message) => {
+    if (/content security policy/i.test(message.text())) errors.push(message.text());
+  });
   const response = await page.goto(url + query);
+  assert.equal(
+    response.headers()["content-security-policy"],
+    headers["Content-Security-Policy"],
+  );
   await page.locator(".draftBadge").waitFor();
   return { page, cached: response.fromServiceWorker() };
 }
@@ -97,7 +105,7 @@ try {
     ),
     mimeType: "application/octet-stream",
   });
-  await p.locator(".draftBadge").filter({ hasText: "พักบันทึก CAD" }).waitFor();
+  await p.locator(".draftBadge").filter({ hasText: "พักบันทึกอัตโนมัติ" }).waitFor();
   const file = await downloadProject(p, { cad: true });
   assert.equal(JSON.parse(file).parts[0].name, "offline.step");
   console.log("PASS offline STEP export");
@@ -110,7 +118,7 @@ try {
   });
   await reopened.page
     .locator(".draftBadge")
-    .filter({ hasText: "พักบันทึก CAD" })
+    .filter({ hasText: "พักบันทึกอัตโนมัติ" })
     .waitFor();
   const restored = await downloadProject(reopened.page, { cad: true });
   assert.deepEqual(JSON.parse(restored).assets, JSON.parse(file).assets);

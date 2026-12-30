@@ -94,7 +94,12 @@ try {
     assert.equal(projectBlob(snapshot, "project", en), undefined);
     assert.equal(confirmCadExport(echo.assets, en), false);
     assert.equal(messages.length, 2);
-    for (const message of messages) assert.match(message, /Files 3 · CAD/);
+    for (const message of messages) {
+      assert.match(message, /Files 3 · CAD/);
+      assert.match(message, /original CAD files.*hidden parts.*authorized people/s);
+    }
+    assert(confirmCadExport([], en));
+    assert.equal(messages.length, 2);
   } finally {
     delete globalThis.window;
   }

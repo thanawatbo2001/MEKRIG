@@ -1,3 +1,9 @@
+# MEKRIG 0.9.4 Beta
+
+- เว็บบน Cloudflare Pages จำกัดการเชื่อมต่อของแอปไว้ที่โดเมนเดียวกันและป้องกันการฝังหน้าเว็บในเฟรม
+- งานที่มี CAD จะพักบันทึกอัตโนมัติทั้งโปรเจกต์จนกว่าจะอนุญาตให้เก็บ CAD ในเบราว์เซอร์ บันทึก JSON ก่อนปิดงานและตรวจสิทธิ์ก่อนส่งต่อ เพราะไฟล์รวมต้นฉบับ CAD แม้ซ่อนพาร์ทไว้
+- Cloudflare Pages restricts app network connections to the same origin and blocks framing. Updated Thai and English prompts explain when autosave pauses and what the exported JSON contains. The project format is unchanged.
+
 # MEKRIG 0.9.3 Beta
 
 ## สิ่งที่ลองได้

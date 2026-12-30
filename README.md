@@ -6,7 +6,7 @@ MEKRIG is a browser-based 3D machine simulator for arranging parts, sequencing m
 
 ![MEKRIG showing the Delta robot, inspection camera and index table](docs/delta-sorter.webp)
 
-**0.9.3 Beta** · [มีอะไรใหม่ / Release notes](CHANGELOG.md) · [คู่มือไฟล์ ZIP / ZIP instructions](docs/START.txt) · [License](LICENSE)
+**0.9.4 Beta** · [มีอะไรใหม่ / Release notes](CHANGELOG.md) · [คู่มือไฟล์ ZIP / ZIP instructions](docs/START.txt) · [License](LICENSE)
 
 ## ทดลองใช้งาน
 
@@ -39,6 +39,10 @@ npm run preview
 Serve the complete `dist/` directory at the root of a dedicated HTTPS origin or use localhost for testing. Serve `sw.js` as JavaScript and `.wasm` as `application/wasm`. Use **File → Install & use offline** for installation instructions and update checks. Open the installed app online once and wait for the offline status. Save work in each tab before closing all MEKRIG windows to activate a pending update.
 
 Projects and recovery copies live on the device. Export JSON to move work between browsers or back it up. The exported file can contain CAD geometry. Share synthetic examples when reporting issues.
+
+## Web deployment
+
+Cloudflare Pages reads the generated `dist/_headers`. Other hosts must send the equivalent HTTP headers themselves. The local Python quick start does not apply them. Keep the HTML script policies and allow same-origin worker and WebAssembly loads for STEP. The CAD worker uses Emscripten runtime bindings. Test a saved project offline after changing the policy.
 
 ## Checks
 

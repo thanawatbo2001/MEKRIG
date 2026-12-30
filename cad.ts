@@ -137,7 +137,7 @@ export function confirmCadExport(assets: { data: string }[], tr: Translate) {
       : (bytes / 1024 ** 2).toFixed(1) + " MiB";
   return window.confirm(
     [
-      tr("ไฟล์ JSON นี้มีต้นฉบับ CAD อยู่ด้วย|This JSON includes original CAD files"),
+      tr("JSON นี้จะรวมไฟล์ CAD ต้นฉบับ|This JSON will include the original CAD files"),
       tr("จำนวนไฟล์|Files") +
         " " +
         assets.length +
@@ -146,9 +146,9 @@ export function confirmCadExport(assets: { data: string }[], tr: Translate) {
         " " +
         size,
       tr(
-        "ผู้รับสามารถนำ CAD ออกมาได้แม้ซ่อนพาร์ทไว้ โปรดแชร์เฉพาะกับผู้ได้รับอนุญาต|Recipients can extract CAD even for hidden parts. Share only with authorized people.",
+        "ผู้รับดึงไฟล์ CAD ออกมาได้แม้ซ่อนพาร์ทไว้ หากเป็นแบบของบริษัท ให้บันทึกและแชร์เฉพาะในที่ที่บริษัทอนุญาต|Recipients can extract CAD files even for hidden parts. For company designs, use only approved storage and share only with authorized people.",
       ),
-      tr("ส่งออกต่อหรือไม่?|Continue exporting?"),
+      tr("บันทึก JSON พร้อมไฟล์ CAD หรือไม่?|Save JSON with CAD files?"),
     ].join("\n"),
   );
 }
