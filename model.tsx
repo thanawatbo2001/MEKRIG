@@ -67,6 +67,7 @@ export type Part = ReturnType<typeof make> & {
   setup?: import("./robot").Setup;
   rig?: import("./robot").Rig;
   feed?: import("./robot").Feed;
+  indexTable?: { clockwise?: boolean; numbers?: boolean; arrow?: boolean };
   batch?: number;
   gripped?: boolean;
   loaded?: boolean;

@@ -54,6 +54,13 @@ function frameVisible(
       );
     },
   );
+  // Frame the station labels without including them in footprint or picking.
+  if (!footprint) {
+    for (const root of groups.values()) {
+      const labels = root.children.find(child => child.name === "indexStations");
+      if (labels) bounds.expandByObject(labels);
+    }
+  }
   if (bounds.isEmpty()) return;
   const center = bounds.getCenter(new T.Vector3());
   const backwards = camera.getWorldDirection(new T.Vector3()).negate();

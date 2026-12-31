@@ -1,3 +1,4 @@
+import { IndexGuides } from "./IndexGuides";
 import { SpecNumber } from "./SpecNumber";
 import { InstallDialog, UpdateNotice, useOfflineApp } from "./OfflineApp";
 import { brand, release } from "./brand";
@@ -1241,6 +1242,10 @@ function App({ sample }: { sample?: Part[] }) {
             />
           )}
         </Surface>
+        {a.k === 4 && !concealed.has(a.id) && opacityFor(a.id) > 0 &&
+          (a.indexTable?.arrow !== false || a.indexTable?.numbers !== false) && (
+            <IndexGuides part={byId.get(a.id)!} opacity={opacityFor(a.id)/100} />
+          )}
         {a.k === VISION && !concealed.has(a.id) && opacityFor(a.id) > 0 && (
           <FieldOfView
             p={a}
@@ -2307,6 +2312,26 @@ function App({ sample }: { sample?: Part[] }) {
                               </label>
                             );
                           })}
+                          {p.k === 4 && (
+                            <>
+                              <label style={{display:"block"}}>
+                                {tr("ทิศหมุนเมื่อมองจากบน|Top view direction")}
+                                <select style={{width:"100%"}} value={p.indexTable?.clockwise ? "cw" : "ccw"}
+                                  onChange={e => patch({ indexTable: { ...p.indexTable, clockwise: e.target.value === "cw" } })}>
+                                  <option value="ccw">{tr("↺ ทวนเข็ม (CCW)|↺ Counterclockwise (CCW)")}</option>
+                                  <option value="cw">{tr("↻ ตามเข็ม (CW)|↻ Clockwise (CW)")}</option>
+                                </select>
+                              </label>
+                              {(["numbers","arrow"] as const).map(key => (
+                                <label key={key}>
+                                  {tr(key === "numbers" ? "แสดงเลขสถานี|Show station numbers" : "แสดงลูกศรทิศหมุน|Show direction arrow")}
+                                  <input type="checkbox" style={{width:18}} checked={p.indexTable?.[key] !== false}
+                                    onChange={e=>patch({indexTable:{...p.indexTable,[key]:e.target.checked}})}/>
+                                </label>
+                              ))}
+                              <small>{tr("เลขสถานีอยู่กับฐาน เรียงตามทิศหมุน จุดสีฟ้าคือเบ้าแรกบนจาน|Stations stay fixed and follow the selected order. The blue dot marks pocket 1.")}</small>
+                            </>
+                          )}
                           <ParameterHints
                             k={p.k}
                             d={p.d}

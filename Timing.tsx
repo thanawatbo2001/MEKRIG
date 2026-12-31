@@ -941,7 +941,7 @@ export function useMotion(
                         },
                         (_, i) => (
                           <option key={i} value={i + 1}>
-                            Station {i + 1}
+                            {tr(current.fixedStation ? "สถานี|Station" : "เบ้า|Pocket")} {i + 1}
                           </option>
                         ),
                       )}

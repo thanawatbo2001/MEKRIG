@@ -1,3 +1,4 @@
+import { indexSign, stationAngle } from "./indexTable";
 import { validFinish } from "./workpieceFinish";
 import { validOutput } from "./illumination";
 import {
@@ -226,7 +227,7 @@ export function timing(p: Part, a: Action, from: number) {
         : 0
       : p.k === 2
         ? clip(a.value, d.stroke)
-        : from + (p.k === 4 ? d.angle * a.value : a.value);
+        : from + (p.k === 4 ? indexSign(p) * d.angle * a.value : a.value);
   const s = Math.abs(to - from);
   const duration =
     p.k === 1
@@ -259,7 +260,8 @@ function position(p: Part, b: Block, t: number) {
     const n = u * b.value,
       f = n % 1;
     return (
-      b.from + p.d.angle * (Math.floor(n) + (1 - Math.cos(Math.PI * f)) / 2)
+      b.from +
+      (diff / b.value) * (Math.floor(n) + (1 - Math.cos(Math.PI * f)) / 2)
     );
   }
   return (
@@ -512,12 +514,15 @@ function transferTimes(
     0,
   ).applyMatrix4(worldOf(scene, item));
   const angle =
-    ((a.fixedStation
-      ? parts.find((p) => p.id === dest.id)!.d.angle
-      : dest.d.angle) *
-      Math.PI) /
-      180 +
-    (((a.station ?? 1) - 1) * Math.PI * 2) / dest.d.stations;
+    dest.k === 4
+      ? stationAngle(
+          dest,
+          a.station ?? 1,
+          a.fixedStation
+            ? parts.find((p) => p.id === dest.id)!.d.angle
+            : dest.d.angle,
+        )
+      : 0;
   const place = (
     dest.k === VISION
       ? new T.Vector3(0, dest.d.wd + height, 0)
@@ -635,10 +640,10 @@ function handoff(
             )
             .reduce((sum, n) => sum + n.to - n.from, 0)
         : 0;
-    const station = (b.station ?? 1) - 1;
     const a =
-      ((table.d.angle - priorTurn) * Math.PI) / 180 +
-      (station * 2 * Math.PI) / table.d.stations;
+      table.k === 4
+        ? stationAngle(table, b.station ?? 1, table.d.angle - priorTurn)
+        : 0;
     const bottom = item.asset
       ? -item.asset.geo.boundingBox!.min.y *
         (item.unit === "m" ? 1000 : 1) *
