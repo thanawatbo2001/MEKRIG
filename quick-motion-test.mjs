@@ -26,6 +26,18 @@ try {
   await p.locator(".block.chosen").filter({ hasText: "ยืด" }).first().waitFor();
   await btn("＋ หด").click();
   await p.locator(".block.chosen").filter({ hasText: "หด" }).first().waitFor();
+  const chosen = p.locator(".block.chosen").first();
+  const lane = chosen.locator("..");
+  await lane.click({ position: { x: 250, y: 16 } });
+  assert.equal(await lane.locator(".block").count(), 2);
+  await p.locator(".sequenceButton").click();
+  await p.locator(".sequenceRow").filter({ hasText: "ยืด" }).last().click();
+  assert.equal(
+    await p.getByLabel("Action", { exact: true }).inputValue(),
+    "Extend",
+  );
+  await chosen.hover();
+  await p.locator(".dragHint:visible").filter({ hasText: "ยืด" }).waitFor();
   const dl = p.waitForEvent("download");
   await p
     .getByTitle(/บันทึกโปรเจกต์/)
