@@ -22,8 +22,13 @@ try {
   const key = (k) => p.keyboard.press(k);
   const ctrl = { modifiers: ["Control"] };
   const count = async (n) => assert.equal(await p.locator(".row").count(), n);
+  await button("ไฟล์").click();
+  await button("ใหม่ (เปิดแท็บใหม่)").waitFor();
+  await key("Escape");
+  assert.equal(await p.locator("#treeTab").innerText(), "โครงสร้าง");
   await button("EN").click();
   await p.locator("#treeTab").click();
+  await p.getByText("Structure", { exact: true }).first().waitFor();
   await right(3);
   await item("Mate").click();
   await p.locator(".mates").waitFor();
@@ -31,7 +36,13 @@ try {
   assert.equal(await p.getByLabel("Part reference").inputValue(), "0");
   await key("Delete");
   await count(5);
-  await button("Cancel").click();
+  await p.locator(".treeSearch input").focus();
+  await key("Escape");
+  assert.ok(await p.locator(".mates").isVisible());
+  await button("Cancel").focus();
+  await key("Escape");
+  await p.locator(".mates").waitFor({ state: "hidden" });
+  await count(5);
   await row(3).click();
   await row(2).click(ctrl);
   await right(3);

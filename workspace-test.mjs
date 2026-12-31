@@ -46,7 +46,7 @@ try {
   await p
     .getByText("2.34 / 2.34 s", { exact: true })
     .waitFor({ timeout: 30000 });
-  await p.getByTitle("Feature Manager", { exact: true }).first().click();
+  await p.locator("#treeTab").click();
   await p.locator('[data-part="1"] > .partLine .row').click();
   await btn("＋ Run").waitFor();
   await p.getByTitle("Zoom in timeline").click();

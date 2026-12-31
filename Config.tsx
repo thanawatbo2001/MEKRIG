@@ -134,7 +134,7 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
         </button>
         <small>
           {tr(
-            "ตั้ง Feed ทั้งถาดและราง • Release ปล่อยทีละชิ้น|Run Feed on bowl and rail. Release opens one slot.",
+            "เพิ่มคำสั่ง “ป้อน” ทั้งที่ถาดและราง ใช้ “ปล่อย” เพื่อจ่ายทีละชิ้น|Add Feed to both bowl and rail. Use Release to dispense one part at a time.",
           )}
         </small>
       </div>

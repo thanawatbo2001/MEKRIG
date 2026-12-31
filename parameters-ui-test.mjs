@@ -30,6 +30,10 @@ try {
   assert.match(await p.getByLabel("Pick item").innerText(), /เพิ่มชิ้นงาน/);
   assert.match(await p.getByLabel("Place table").innerText(), /เพิ่มจุดวาง/);
   await add("กระบอกลม");
+  const start = specs.locator(".parameterHint");
+  assert.match(await start.innerText(), /30% · 36 mm \/ 120 mm/);
+  await edit(/ตำแหน่งเริ่มต้น/, 50);
+  assert.match(await start.innerText(), /50% · 60 mm \/ 120 mm/);
   const warning = specs.locator(".specWarning");
   await edit(/ระยะชัก/, -12);
   assert.match(await warning.innerText(), /1–100000.*ยังใช้ค่าเดิม/);
@@ -37,6 +41,7 @@ try {
   await edit(/ระยะชัก/, 150);
   assert.equal(await warning.count(), 0);
   await p.getByText("ตั้งค่าการเคลื่อนที่", { exact: true }).first().click();
+  assert.match(await start.innerText(), /50% · 75 mm \/ 150 mm/);
   const factor = p.getByLabel(/ตัวคูณความเร็ว/).first();
   await factor.fill("101");
   await factor.press("Tab");
@@ -44,6 +49,7 @@ try {
   await p.getByText(/10–100 .*ยังใช้ค่าเดิม/).waitFor();
   const hint = specs.locator(".parameterHint");
   await add("Linear Feeder");
+  await p.getByText(/ใช้ “ปล่อย” เพื่อจ่ายทีละชิ้น/).waitFor();
   await edit(/ความเร็วที่ตั้ง/, 300);
   assert.match(await hint.innerText(), /100 mm\/s.*ความถี่.*4\.4 s/s);
   await p.getByLabel("ความถี่ Hz", { exact: true }).fill("100");

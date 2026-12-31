@@ -269,11 +269,11 @@ export function PartBrowser({
           aria-controls="hierarchy"
           aria-selected={showTree}
           tabIndex={showTree ? 0 : -1}
-          title="Feature Manager"
+          title={tr("โครงสร้าง|Structure")}
           onClick={() => switchTab(true)}
         >
           <FolderTree />
-          {tr("โครงสร้าง|Feature Manager")}
+          {tr("โครงสร้าง|Structure")}
         </button>
       </div>
       <div
