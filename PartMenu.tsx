@@ -12,11 +12,15 @@ type Action = {
   disabled?: boolean;
   separator?: boolean;
   danger?: boolean;
+  shortcut?: string;
 };
 
 // OrbitControls owns right-drag. Wait for release even on platforms where
 // the native contextmenu event fires before the first pointer movement.
-export function usePartMenu(enabled: boolean, pick: (id: number) => void) {
+export function usePartMenu(
+  enabled: boolean,
+  pick: (id: number, fromTree?: boolean) => void,
+) {
   const pending = useRef<Target | null>(null);
   const [at, open] = useState<Location | null>(null);
   const close = useCallback(() => open(null), []);
@@ -54,7 +58,20 @@ export function usePartMenu(enabled: boolean, pick: (id: number) => void) {
       open({ ...start, bounds: e.currentTarget.getBoundingClientRect() });
     },
   };
-  return { at: enabled ? at : null, close, press, viewport };
+  function treeMenu(id: number, e: React.MouseEvent) {
+    if (!enabled) return;
+    e.preventDefault();
+    pending.current = null;
+    pick(id, true);
+    open({
+      id,
+      pointer: -1,
+      x: e.clientX,
+      y: e.clientY,
+      bounds: new DOMRect(0, 0, window.innerWidth, window.innerHeight),
+    });
+  }
+  return { at: enabled ? at : null, close, press, viewport, treeMenu };
 }
 
 export function PartMenu({
@@ -150,7 +167,15 @@ export function PartMenu({
         <small>#{at.id}</small>
       </div>
       {actions.map(
-        ({ icon: Glyph, label, separator, disabled, danger, run }) => (
+        ({
+          icon: Glyph,
+          label,
+          separator,
+          disabled,
+          danger,
+          shortcut,
+          run,
+        }) => (
           <React.Fragment key={label}>
             {separator && <hr role="separator" />}
             <button
@@ -165,6 +190,7 @@ export function PartMenu({
             >
               <Glyph />
               {label}
+              {shortcut && <kbd aria-hidden="true">{shortcut}</kbd>}
             </button>
           </React.Fragment>
         ),

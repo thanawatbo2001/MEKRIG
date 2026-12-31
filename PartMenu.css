@@ -54,10 +54,10 @@
   color: var(--blue, #175ebe);
   background: #438ded22;
 }
-.partMenu button.removeItem {
+:is(.partMenu,.multiPanel) button.removeItem {
   color: #bf313e;
 }
-[data-theme="dark"] .partMenu button.removeItem {
+[data-theme="dark"] :is(.partMenu,.multiPanel) button.removeItem {
   color: #ff9b98;
 }
 .partMenu button.removeItem:is(:hover, :focus-visible):enabled {
@@ -68,3 +68,4 @@
   margin: 4px 6px;
   border-color: var(--line, #dce4ee);
 }
+.partMenu kbd { margin-left: auto; opacity: 0.8; font-size: 12px; }

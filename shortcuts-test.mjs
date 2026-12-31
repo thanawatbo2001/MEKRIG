@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 const browser = await chromium.launch({
-  channel: "chrome",
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" }),
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
@@ -12,7 +12,7 @@ try {
   });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  p.setDefaultTimeout(5500);
+  p.setDefaultTimeout(process.env.CHROME_PATH ? 30000 : 5500);
   const url = "http://127.0.0.1:5173/";
   const tree = p.locator("#treeTab"),
     canvas = p.locator("canvas");

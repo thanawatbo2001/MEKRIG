@@ -66,7 +66,8 @@ import { PartBrowser } from "./PartBrowser";
 import { useViewportKeys, type ViewTools } from "./ViewportKeys";
 import { useLayout } from "./layout";
 import { useMotion, Specs } from "./Timing";
-import { compile, applyRig, detachChild } from "./motion";
+import { withoutParts } from "./partEdits";
+import { compile, applyRig } from "./motion";
 import { useAssembly, Mark } from "./Assembly";
 import { solve } from "./mates";
 import {
@@ -752,9 +753,9 @@ function App({ sample }: { sample?: Part[] }) {
     engineering ? [] : presentation.hidden,
   );
   const layout = useLayout(motion.open, motion.expand, tr);
-  const context = usePartMenu(engineering && !assembly.panel, (partId) => {
-    if (!selection.has(partId)) select(partId);
-    if (showTree) revealPick((n) => n + 1);
+  const context = usePartMenu(engineering && !assembly.panel, (partId, fromTree) => {
+    if (!selection.has(partId)) pick(partId, false, fromTree);
+    else if (showTree && !fromTree) revealPick((n) => n + 1);
   });
   const selectionLabel = tr("เลือกแล้ว|Selected") + " · " + selection.size;
   const soloLabel = solo
@@ -796,6 +797,22 @@ function App({ sample }: { sample?: Part[] }) {
       else levels.set(i, ghostPercent);
     commit({ ...history[cursor], opacity: levels });
   }
+  const mateAction = {
+    icon: ArrowRightLeft,
+    label: "Mate",
+    run: mate,
+    disabled: motion.playing,
+    separator: true,
+  };
+  const deleteAction = {
+    icon: Trash2,
+    label: multiple ? tr("ลบที่เลือก|Delete selected") : tr("ลบ|Delete"),
+    run: removePart,
+    disabled: motion.playing,
+    separator: true,
+    danger: true,
+    shortcut: "Del",
+  };
   const multiActions = [
     {
       icon: solo ? Undo : Scan,
@@ -823,6 +840,8 @@ function App({ sample }: { sample?: Part[] }) {
       disabled: revealSelected,
     },
     { icon: Eye, label: allLabel, run: showAll, disabled: !canShowAll },
+    ...(selection.size === 2 ? [mateAction] : []),
+    deleteAction,
   ];
   const visibilityTools = (
     <>
@@ -1254,23 +1273,12 @@ function App({ sample }: { sample?: Part[] }) {
     return <SpecNumber key={value} value={value} min={min} max={max} change={change} tr={tr} integer={integer} />;
   }
   function removePart() {
-    if (!p) return;
-    const removed = save(
-      parts
-        .filter((a) => a !== p)
-        .map((a) =>
-          a.mates
-            ? {
-                ...a,
-                mates: a.mates.filter(
-                  (m) => ![m.b.id, m.c?.id, m.d?.id].includes(id),
-                ),
-              }
-            : a,
-        )
-        .map((a) => (a.parent === id ? detachChild(parts, a) : a)),
-    );
-    if (removed) select(0);
+    if (!selection.size || motion.playing || assembly.panel) return;
+    if (multiple && !window.confirm(
+      tr("ลบชิ้นส่วนที่เลือก|Delete selected parts") + " (" + selection.size + ")?\n" +
+      tr("Mate ที่เกี่ยวข้องจะถูกลบด้วย ชิ้นลูกที่ไม่ได้เลือกจะยังอยู่|Related mates will be removed. Unselected children will be kept.")
+    )) return;
+    if (save(withoutParts(parts, selection))) select(0);
   }
   const [saving, setSaving] = useState(false);
   async function download(as = false) {
@@ -1313,11 +1321,60 @@ function App({ sample }: { sample?: Part[] }) {
   };
   const openProject = () => project.current?.click();
   const importCAD = () => cad.current?.click();
-  const mate = () => {
-    if (multiple) select(id);
+  function mate() {
+    if (motion.playing) return;
+    if (selection.size > 2) {
+      fail(tr("เลือกไม่เกิน 2 ชิ้นเพื่อเริ่ม Mate|Select up to two parts to start a mate"));
+      return;
+    }
     layout.side("properties");
-    assembly.start();
-  };
+    if (!p) return assembly.start();
+    const chosen = [...selection].map(i => byId.get(i)!);
+    // A may move, B is the reference. Never drive a parent from its child.
+    const movable = chosen.find(part => {
+      if (part.fixed || isMounted(part)) return false;
+      let other = chosen.find(x => x !== part);
+      while (other?.parent) {
+        if (other.parent === part.id) return false;
+        other = byId.get(other.parent);
+      }
+      return true;
+    });
+    if (!movable && multiple) {
+      fail(tr("ปลดล็อกชิ้นที่จะขยับหรือถอดไฟออกจากกล้องก่อน|Float the moving part or detach the mounted light first"));
+      return;
+    }
+    const reference = chosen.find(x => x !== movable);
+    if (assembly.startSelected(movable, reference)) select(movable?.id ?? id);
+  }
+  useEffect(() => {
+    if (!engineering || busy || saving || assembly.panel) return;
+    function editKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.altKey ||
+        document.querySelector("dialog[open],.veil,.commandBar .commands,[popover]:popover-open") ||
+        (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=textbox]"))) return;
+      const ctrl = e.ctrlKey || e.metaKey;
+      const key = (e.code || e.key).replace(/^Key/, "").toLowerCase();
+      const del = !ctrl && !e.shiftKey && e.key === "Delete";
+      if (!del && !(ctrl && (key === "z" || (!e.shiftKey && ["a","y","d"].includes(key))))) return;
+      if (del && e.target instanceof Element && e.target.closest(".timing")) return;
+      e.preventDefault();
+      if (e.repeat || motion.playing) return;
+      context.close();
+      if (del) removePart();
+      else if (key === "a") {
+        const visible = parts.filter(a => !concealed.has(a.id) && opacityFor(a.id) > 0);
+        setPicked(visible.map(a => a.id));
+        layout.side("properties");
+      } else if (key === "d") {
+        if (p && !multiple) add(p.k, true);
+      } else if (key === "y" || e.shiftKey) {
+        if (cursor < history.length - 1) redo();
+      } else if (cursor > 0) undo();
+    }
+    window.addEventListener("keydown", editKey);
+    return () => window.removeEventListener("keydown", editKey);
+  });
   const movePart = (turn: boolean) => {
     if (motion.active) motion.reset();
     mode(turn);
@@ -1381,7 +1438,7 @@ function App({ sample }: { sample?: Part[] }) {
       >
         <Redo2 />
       </button>
-      <button title={tr("ประกอบชิ้นส่วน|Add mate")} onClick={mate}>
+      <button title={tr("ประกอบชิ้นส่วน|Add mate")} disabled={motion.playing || selection.size > 2} onClick={mate}>
         <ArrowRightLeft />
       </button>
     </div>
@@ -1503,10 +1560,10 @@ function App({ sample }: { sample?: Part[] }) {
                     ),
                     run: () => toggleCover(id),
                   },
+                  mateAction,
                   {
                     icon: Move,
                     label: tr("ย้าย|Move"),
-                    separator: true,
                     disabled: motion.playing || p.fixed || mounted,
                     run: () => movePart(false),
                   },
@@ -1519,17 +1576,11 @@ function App({ sample }: { sample?: Part[] }) {
                   {
                     icon: Copy,
                     label: tr("ทำสำเนา|Duplicate"),
+                    shortcut: "Ctrl+D",
                     disabled: motion.playing,
                     run: () => add(p.k, true),
                   },
-                  {
-                    icon: Trash2,
-                    label: tr("ลบ|Delete"),
-                    separator: true,
-                    danger: true,
-                    disabled: motion.playing,
-                    run: removePart,
-                  },
+                  deleteAction,
                 ]
           }
         />
@@ -1726,9 +1777,9 @@ function App({ sample }: { sample?: Part[] }) {
                     <Copy />
                     {tr("ทำสำเนา|Duplicate")}
                   </button>
-                  <button disabled={!p || multiple} onClick={removePart}>
+                  <button disabled={!p || motion.playing || !!assembly.panel} onClick={removePart}>
                     <Trash2 />
-                    {tr("ลบ|Delete")}
+                    {deleteAction.label}
                   </button>
                 </>,
                 <>
@@ -1818,7 +1869,7 @@ function App({ sample }: { sample?: Part[] }) {
                   )}
                 </>,
                 <>
-                  <button onClick={mate}>
+                  <button disabled={motion.playing || selection.size > 2} onClick={mate}>
                     <ArrowRightLeft />
                     Mate
                   </button>
@@ -1897,6 +1948,7 @@ function App({ sample }: { sample?: Part[] }) {
             showTree={showTree}
             switchTab={setShowTree}
             icons={icons}
+            onMenu={context.treeMenu}
             onPick={(partId, additive) => {
               assembly.close();
               if (!solo && motion.active && !motion.playing) motion.reset();
@@ -2141,7 +2193,7 @@ function App({ sample }: { sample?: Part[] }) {
                 </div>
                 <p>
                   {tr(
-                    "Ctrl + คลิก เพื่อเพิ่มหรือเอาชิ้นออก|Ctrl + click to add or remove parts",
+                    "Ctrl + คลิก เพื่อเพิ่มหรือเอาออก · Ctrl+A เลือกทุกชิ้นที่มองเห็น|Ctrl + click to toggle · Ctrl+A selects all visible parts",
                   )}
                 </p>
                 <div className="multiList">
@@ -2161,7 +2213,7 @@ function App({ sample }: { sample?: Part[] }) {
                   ))}
                 </div>
                 {multiActions.map(({ icon: Icon, label, run, disabled }) => (
-                  <button key={label} disabled={disabled} onClick={run}>
+                  <button key={label} disabled={disabled} onClick={run} className={run === removePart ? "removeItem" : undefined}>
                     <Icon />
                     {label}
                   </button>
@@ -2586,9 +2638,8 @@ function App({ sample }: { sample?: Part[] }) {
                         </button>
                         <button
                           className="text-red-600"
-                          onClick={() => {
-                            removePart();
-                          }}
+                          disabled={motion.playing}
+                          onClick={removePart}
                         >
                           <Trash2 />
                           {tr("ลบ|Delete")}
