@@ -1288,15 +1288,24 @@ function App({ sample }: { sample?: Part[] }) {
       : title;
     if (fileName === undefined || (as && !fileName)) return;
     try {
+      fail("");
       const blob = projectBlob(history[cursor], fileName, tr);
       if (!blob) return;
       if (as) {
         setSaving(true);
-        const result = await saveJsonAs(blob, fileName);
-        if (result === "cancelled") return;
-        if (result === "saved") {
-          recovery.exported();
-          return;
+        try {
+          const result = await saveJsonAs(blob, fileName);
+          if (result === "cancelled") return;
+          if (result === "saved") {
+            recovery.exported();
+            return;
+          }
+        } catch {
+          // A download may land in a different folder. Ask before exporting CAD there.
+          if (!window.confirm(
+            tr("บันทึกโดยตรงไม่สำเร็จ ต้องการดาวน์โหลดสำเนาผ่านเบราว์เซอร์แทนไหม?|Direct save failed. Download a copy through your browser instead?") +
+            "\n" + fileName + ".json"
+          )) return;
         }
       }
       downloadJson(blob, fileName || brand);

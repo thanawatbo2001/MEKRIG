@@ -156,6 +156,8 @@ try {
     window.showSaveFilePicker = async () => {
       if (window.outcome === "cancel")
         throw new DOMException("Cancelled", "AbortError");
+      if (window.outcome === "blocked")
+        throw new DOMException("Picker blocked", "NotAllowedError");
       return {
         createWritable: async () => ({
           write: async (blob) => {
@@ -182,19 +184,33 @@ try {
   await saveAs("cancel");
   assert(await dirty(p));
   assert(await p.locator("[role=alert].error").isHidden());
-  await saveAs("fail");
-  await p.locator("[role=alert].error").click();
+  const fallbackPrompt = p.waitForEvent("dialog");
+  const failedSave = saveAs("fail");
+  const question = await fallbackPrompt;
+  assert.match(question.message(), /ดาวน์โหลดสำเนา.*Write test\.json/s);
+  await question.dismiss();
+  await failedSave;
+  assert.equal(requests, 2);
   assert(await p.evaluate(() => window.aborted));
   assert(await dirty(p));
+  const fallback = p.waitForEvent("download");
+  p.once("dialog", (d) => d.accept());
+  await saveAs("blocked");
+  const copy = await fallback;
+  assert.equal(copy.suggestedFilename(), "Write test.json");
+  assert.equal(await copy.failure(), null);
+  await p.locator(".downloadNotice").waitFor();
+  assert(await dirty(p));
+  await p.getByText("ยังไม่ได้ไฟล์", { exact: true }).click();
   await saveAs("save");
   await p.waitForFunction(() => !!window.finishWrite);
   assert(await dirty(p));
   assert.equal(await p.evaluate(() => window.payload.title), "Write test");
   await p.evaluate(() => window.finishWrite());
   await badge(p).locator("i").waitFor({ state: "hidden" });
-  assert.equal(requests, 2);
+  assert.equal(requests, 3);
   console.log(
-    "PASS CAD warning and cancellation, changed download, simulated picker cancel, failure and delayed close",
+    "PASS CAD warning, picker cancel, declined write fallback, blocked picker download and delayed close",
   );
   assert.equal(errors.length, 0, errors.join("\n"));
   console.log(
