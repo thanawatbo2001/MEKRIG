@@ -1566,3 +1566,33 @@ label:has(> .specWarning) { flex-wrap: wrap; }
     pointer-events: none;
   }
 }
+
+.indexContents > div {
+  max-height: 164px;
+  overflow: auto;
+  border: 1px solid var(--line, #dce3ec);
+  border-radius: 7px;
+}
+.indexContents table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.indexContents thead {
+  position: sticky;
+  top: 0;
+  background: var(--bg, #eef4fb);
+}
+.indexContents :is(th,td) {
+  padding: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.indexContents :is(th,td):last-child {
+  text-align: left;
+  width: 48%;
+}
+.indexContents strong { color: var(--blue, #1355ad); }

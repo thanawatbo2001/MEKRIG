@@ -1505,6 +1505,7 @@ export function useMotion(
     frameAt,
     jump,
     toggle,
+    visits: chart.visits,
     reports: chart.reports,
     missed: chart.missed,
     shoot: (id: number) => {

@@ -37,7 +37,8 @@ export function sequenceStatus(
     const device = byPart.get(b.part);
     const mode = modeOf(b);
     const missing = b.op === "Transfer" && transferIssue(parts, b);
-    if (missing) row.reason = tr(missing);
+    if (b.pocketIssue) row.reason = tr(b.pocketIssue);
+    else if (missing) row.reason = tr(missing);
     else if (
       ["MoveJ", "MoveL"].includes(b.op) &&
       !device?.setup?.points?.[b.point ?? 0]

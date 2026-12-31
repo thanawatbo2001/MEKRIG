@@ -1,3 +1,4 @@
+import { IndexContents } from "./IndexContents";
 import { IndexGuides } from "./IndexGuides";
 import { SpecNumber } from "./SpecNumber";
 import { InstallDialog, UpdateNotice, useOfflineApp } from "./OfflineApp";
@@ -2259,6 +2260,16 @@ function App({ sample }: { sample?: Part[] }) {
                             patch({ name: e.target.value.trim() });
                         }}
                       />
+                      {p.k === 4 && (
+                        <IndexContents
+                          table={p}
+                          parts={parts}
+                          phase={motion.scene.find(a => a.id === p.id)?.d.angle ?? p.d.angle}
+                          visits={motion.visits}
+                          time={motion.time}
+                          tr={tr}
+                        />
+                      )}
                       {[p.catalog, p.toolCatalog].map(
                         (v, i) =>
                           v && (

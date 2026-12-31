@@ -1,3 +1,4 @@
+import { planPockets, seatedPocket, transferLegs, type Seat, type Visit } from "./pockets";
 import { indexSign, stationAngle } from "./indexTable";
 import { validFinish } from "./workpieceFinish";
 import { validOutput } from "./illumination";
@@ -73,6 +74,8 @@ export type Block = Action & {
   end: number;
   waiting: boolean;
   missedTrigger?: boolean;
+  pocket?: number;
+  pocketIssue?: string;
 };
 export const ops = [
   "Wait",
@@ -565,7 +568,7 @@ export function transferIssue(parts: Part[], a: Action) {
   const station = a.station ?? 1;
   if (
     destination.k === 4 &&
-    !(station >= 1 && station <= destination.d.stations)
+    (!Number.isInteger(station) || station < 1 || station > destination.d.stations)
   )
     return "เลือกสถานีที่มีบนโต๊ะ|Select a valid table station";
   if (a.value <= 0) return "ตั้งเวลามากกว่า 0 วินาที|Set duration above 0 s";
@@ -616,7 +619,7 @@ function handoff(
     }
     const grip = robot.setup?.grip ?? 0;
     const [approach, up, travel, down, back] =
-      b.legs ?? [0.14, 0.144, 0.432, 0.144, 0.14].map((r) => r * b.value);
+      transferLegs(b);
     const elapsed = time - b.begin;
     const held = elapsed - approach - grip,
       release = up + travel + down;
@@ -627,24 +630,11 @@ function handoff(
         : held < up + travel
           ? 0.2 + 0.6 * clip((held - up) / travel, 1)
           : 0.8 + 0.2 * clip((held - up - travel) / down, 1);
-    // Remove only rotations already completed at pickup. Subsequent turns
-    // still carry the part with the table, including after a skipped NG step.
-    const priorTurn =
-      b.fixedStation && table.k === 4
-        ? blocks
-            .filter(
-              (n) =>
-                !n.waiting &&
-                n.part === table.id &&
-                n.op === "Index" &&
-                n.end <= b.begin,
-            )
-            .reduce((sum, n) => sum + n.to - n.from, 0)
-        : 0;
-    const a =
-      table.k === 4
-        ? stationAngle(table, b.station ?? 1, table.d.angle - priorTurn)
-        : 0;
+    // A placement is bound to one physical pocket. This also works when the
+    // previous handoff is sampled alone to reconstruct the next pickup.
+    const a = table.k === 4
+      ? stationAngle(table, b.pocket ?? b.station ?? 1)
+      : 0;
     const bottom = item.asset
       ? -item.asset.geo.boundingBox!.min.y *
         (item.unit === "m" ? 1000 : 1) *
@@ -998,6 +988,8 @@ export function compile(
   const ids = new Set(list.map((a) => a.id));
   if (ids.size !== list.length || list.length > 5000) throw Error();
   for (const p of parts) {
+    if (p.k === 4 && (!Number.isInteger(p.d.stations) || p.d.stations < 1 || p.d.stations > 64))
+      throw Error("Invalid station count");
     if (!validFinish(p)) throw Error("Invalid surface finish");
     if (!validOutput(p)) throw Error("Invalid light output");
     if (
@@ -1101,6 +1093,24 @@ export function compile(
         throw Error();
     }
   }
+  const initialSeats: Seat[] = [];
+  const tables = new Map(parts.filter(p => p.k === 4).map(p => [p.id, p]));
+  for (const item of parts) {
+    if (!tables.size) break;
+    if (!isPickable(item)) continue;
+    const table = carrier(item, parts) ?? tables.get(item.parent);
+    if (table?.k !== 4) continue;
+    const local = new T.Vector3().setFromMatrixPosition(
+      worldOf(parts, table).invert().multiply(worldOf(parts, item)),
+    );
+    // Only count payloads resting on the platen, not overhead fixtures.
+    const bottom = (item.asset?.geo.boundingBox?.min.y ?? 0) *
+      (item.unit === "m" ? 1000 : 1) * item.size[1];
+    if (Math.abs(local.y + bottom - 82.5) > 1) continue;
+    const pocket = seatedPocket(table, local.x, local.z);
+    if (pocket) initialSeats.push({table:table.id, pocket, item:item.id});
+  }
+  let visits: Visit[] = [];
   let edges = new Map<number, number>(),
     blocks: Block[] = [],
     signals: Signal[] = [],
@@ -1218,6 +1228,7 @@ export function compile(
         if (!accepted.has(id)) blocks.push(block);
     }
 
+    visits = planPockets(parts, blocks, initialSeats, reports);
     const falls = flights(parts, blocks);
     reports = [];
     const routes = new Map<string, Block[]>();
@@ -1277,6 +1288,7 @@ export function compile(
         (b, i) =>
           b.id === prev[i].id &&
           b.source === prev[i].source &&
+          b.pocket === prev[i].pocket &&
           b.resultKey === prev[i].resultKey &&
           b.occurrence === prev[i].occurrence &&
           JSON.stringify(b.holds) === JSON.stringify(prev[i].holds) &&
@@ -1325,6 +1337,7 @@ export function compile(
   const paths = flights(parts, blocks);
   return {
     paths,
+    visits,
     blocks,
     reports,
     missed,
@@ -1334,6 +1347,7 @@ export function compile(
       ...new Set([
         0,
         ...reports.map((r) => r.capture),
+        ...visits.flatMap(v => [v.from, v.until]).filter(t => t <= duration),
         ...missed.map((m) => m.time),
         ...blocks.filter((b) => !b.waiting).flatMap((b) => [b.begin, b.end]),
         ...Array.from(paths.values()).flatMap(
