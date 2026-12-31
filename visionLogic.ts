@@ -1,3 +1,4 @@
+import { workpieceWidth } from "./parameters";
 import * as T from "three";
 import type { Part, Vec } from "./model";
 
@@ -148,7 +149,7 @@ export function photograph(
     )
       continue;
     const l = p.d.length / 2,
-      w = p.d.shape ? l : p.d.width / 2;
+      w = workpieceWidth(p.d) / 2;
     const box = p.asset
       ? p.asset.geo.boundingBox!.clone()
       : new T.Box3(new T.Vector3(-l, 0, -w), new T.Vector3(l, p.d.height, w));

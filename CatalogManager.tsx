@@ -1,3 +1,5 @@
+import { ParameterHints } from "./ParameterHints";
+import { visibleField, fieldLabel, editSpec } from "./parameters";
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
@@ -80,8 +82,13 @@ function CategoryOptions({ tr }: { tr: Tr }) {
     </option>
   ));
 }
+function specName(v: Preset, key: string) {
+  return fieldLabel(byCategory.get(v.category)!.k, v.specs, key, names[key]);
+}
 function valuesFor(v: Preset) {
   return Object.keys(byCategory.get(v.category)!.defaults).filter((key) => {
+    if (!visibleField(byCategory.get(v.category)!.k, v.specs, key))
+      return false;
     if (v.category !== "cad" || key === "mode") return true;
     return v.specs.mode === 2
       ? ["axis", "stroke", "speed", "acc", "dec"].includes(key)
@@ -108,19 +115,13 @@ function Editor({
     [matches, mark] = useState<string[] | null>(null);
   const update = (changes: Partial<Preset>) => set({ ...v, ...changes });
   const field = (key: string, n: number) =>
-    update({
-      specs: {
-        ...v.specs,
-        [key]: n,
-        ...(key === "stations" && n > 0 ? { angle: 360 / n } : {}),
-      },
-    });
+    update({ specs: editSpec(v.specs, key, n) });
   const keys = valuesFor(v);
   const fill = () => {
     const results = extract(text, v.category);
     const found = Object.keys(results).filter((k) => keys.includes(k));
     if (results.stations && !results.angle)
-      results.angle = 360 / results.stations;
+      results.angle = editSpec(v.specs, "stations", results.stations).angle;
     update({
       specs: {
         ...v.specs,
@@ -249,7 +250,7 @@ function Editor({
                   key={key}
                   className={matches?.includes(key) ? "cmMatch" : ""}
                 >
-                  {tr(names[key])}
+                  {tr(specName(v, key))}
                   {unit(key) ? " (" + unit(key) + ")" : ""}
                   {choices ? (
                     <select
@@ -279,6 +280,13 @@ function Editor({
               );
             })}
           </div>
+          <ParameterHints
+            k={byCategory.get(v.category)!.k}
+            d={v.specs}
+            feed={v.specs}
+            tr={tr}
+            resetAngle={(angle) => field("angle", angle)}
+          />
           {v.category === "cylinder" && (
             <p>
               {tr(
@@ -699,7 +707,7 @@ export function CatalogManager({
                   <dl>
                     {valuesFor(current).map((key) => (
                       <div key={key}>
-                        <dt>{tr(names[key])}</dt>
+                        <dt>{tr(specName(current, key))}</dt>
                         <dd>
                           {enums[key]
                             ? tr(enums[key][current.specs[key]])

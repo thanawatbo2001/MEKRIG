@@ -27,8 +27,9 @@ import {
 } from "./visionLogic";
 import { validDrive } from "./cadDrive";
 import { sensorZone } from "./sensor";
-import { advance, rate } from "./feed";
-import { home, forward, inverse, valid, limits } from "./robot";
+import { workpieceWidth } from "./parameters";
+import { advance, rate, feedDistance } from "./feed";
+import { linearJoint, home, forward, inverse, valid, limits } from "./robot";
 import * as T from "three";
 import type { Part, Vec } from "./model";
 import { solve } from "./mates";
@@ -117,15 +118,13 @@ export const create = (p: Part, id: number, start: number): Action => ({
       : p.drive.angle
     : p.k >= 10 && p.k <= 14
       ? 1.8
-      : p.k === 8
-        ? 2 * Math.PI * (p.d.radius - 19)
-        : p.k === 9
-          ? p.d.length
-          : p.k === 2
-            ? p.d.stroke
-            : p.k === 3
-              ? p.d.length
-              : 1,
+      : p.k === 8 || p.k === 9
+        ? feedDistance(p.k, p.d)
+        : p.k === 2
+          ? p.d.stroke
+          : p.k === 3
+            ? p.d.length
+            : 1,
   after: 0,
 });
 const clip = (x: number, max: number) => Math.min(max, Math.max(0, x));
@@ -198,9 +197,7 @@ export function timing(p: Part, a: Action, from: number) {
             ...end.map(
               (n, i) =>
                 Math.abs(n - start[i]) /
-                ((p.k === 10 && i < 3) ||
-                (p.k === 14 && i < 3) ||
-                (p.k === 11 && i === 2)
+                (linearJoint(p.k, i)
                   ? (p.setup?.speed ?? 450)
                   : (p.setup?.jSpeed ?? 120)),
             ),
@@ -337,7 +334,7 @@ function flights(parts: Part[], blocks: Block[]) {
       continue;
     const unit = p.unit === "m" ? 1000 : 1;
     const l = (p.d.length ?? 0) / 2,
-      w = p.d.shape ? l : (p.d.width ?? 0) / 2;
+      w = (workpieceWidth(p.d) ?? 0) / 2;
     const local = p.asset
       ? p.asset.geo
           .boundingBox!.clone()
@@ -937,16 +934,13 @@ export function sample(
       )
         return false;
       const d = p.d,
+        halfWidth = (workpieceWidth(d) ?? 20) / 2,
         scale = p.unit === "m" ? 1000 : 1;
       const box = p.asset
         ? p.asset.geo.boundingBox!.clone()
         : new T.Box3(
-            new T.Vector3(-(d.length ?? 20) / 2, 0, -(d.width ?? 20) / 2),
-            new T.Vector3(
-              (d.length ?? 20) / 2,
-              d.height ?? 20,
-              (d.width ?? 20) / 2,
-            ),
+            new T.Vector3(-(d.length ?? 20) / 2, 0, -halfWidth),
+            new T.Vector3((d.length ?? 20) / 2, d.height ?? 20, halfWidth),
           );
       return zone.intersectsBox(
         box.applyMatrix4(
@@ -1354,15 +1348,14 @@ export function applyRig(scene: Part[]) {
       v = new T.Vector3(...a.rig.pivot);
     const amount =
       (r.tool ? inverse(r, r.tool) : null)?.[joint] ?? home(r)[joint] ?? 0;
-    const m =
-      ((r.k === 10 || r.k === 14) && joint < 3) || (r.k === 11 && joint === 2)
-        ? new T.Matrix4().makeTranslation(axis.multiplyScalar(amount))
-        : new T.Matrix4()
-            .makeTranslation(v)
-            .multiply(
-              new T.Matrix4().makeRotationAxis(axis, (amount * Math.PI) / 180),
-            )
-            .multiply(new T.Matrix4().makeTranslation(v.negate()));
+    const m = linearJoint(r.k, joint)
+      ? new T.Matrix4().makeTranslation(axis.multiplyScalar(amount))
+      : new T.Matrix4()
+          .makeTranslation(v)
+          .multiply(
+            new T.Matrix4().makeRotationAxis(axis, (amount * Math.PI) / 180),
+          )
+          .multiply(new T.Matrix4().makeTranslation(v.negate()));
     return transform(
       a,
       new T.Matrix4()

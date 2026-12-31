@@ -1,3 +1,4 @@
+import { fieldLabel, visibleField } from "./parameters";
 import { enums, fromPart, names, schemas, unit, type Tr } from "./catalog";
 import type { Part } from "./model";
 import type { Asset } from "./cad";
@@ -39,14 +40,16 @@ export function buildBom(parts: Part[], tr: Tr, includeWorkpieces = false) {
     // Catalog dimensions exclude transient travel and sensor state.
     if (!tool)
       for (const key of Object.keys(specs)) specs[key] = p.d[key] ?? specs[key];
-    const details = Object.entries(specs).map(([key, value]) => {
-      const option = enums[key]?.[value];
-      return (
-        tr(names[key] ?? key) +
-        " " +
-        (option ? tr(option) : (value + " " + unit(key)).trim())
-      );
-    });
+    const details = Object.entries(specs)
+      .filter(([key]) => visibleField(k, specs, key))
+      .map(([key, value]) => {
+        const option = enums[key]?.[value];
+        return (
+          tr(fieldLabel(k, specs, key, names[key] ?? key)) +
+          " " +
+          (option ? tr(option) : (value + " " + unit(key)).trim())
+        );
+      });
     if (!tool) {
       if (p.asset) details.push(source(p.asset, p.unit, p.piece));
       if (p.housing)

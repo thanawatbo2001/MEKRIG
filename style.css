@@ -1487,3 +1487,13 @@ main nav button:not(.active):hover {
 .importProgress::backdrop {
   background: transparent;
 }
+
+.parameterHint {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-left: 2px solid var(--blue, #1766ea);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.parameterHint button { display: block; margin-top: 5px; }
+.parameterHint summary { cursor: pointer; text-decoration: underline; }

@@ -36,7 +36,16 @@ import {
 } from "./Vision";
 import { CatalogManager, SheetLink } from "./CatalogManager";
 import { byCategory, isRobot, withPreset, type Preset } from "./catalog";
-import { fields, units, options } from "./parameters";
+import { feedDistance } from "./feed";
+import { ParameterHints } from "./ParameterHints";
+import {
+  fields,
+  units,
+  options,
+  editSpec,
+  fieldLabel,
+  visibleField,
+} from "./parameters";
 import { sensorZone } from "./sensor";
 import { Tower } from "./Safety";
 import {
@@ -1028,10 +1037,7 @@ function App({ sample }: { sample?: Part[] }) {
     const existing = parts.filter(
       (a) => a.parent === p.id && a.batch !== undefined,
     );
-    const capacity = Math.floor(
-      (p.k === 8 ? 2 * Math.PI * (p.d.radius - 19) : p.d.length) /
-        (p.feed?.pitch ?? 36),
-    );
+    const capacity = Math.floor(feedDistance(p.k, p.d) / (p.feed?.pitch ?? 36));
     const n = Math.min(capacity, p.feed?.count ?? 6) - existing.length;
     if (n <= 0) {
       fail(tr("คิวเต็มหรือมีชิ้นงานครบแล้ว|Queue full or already loaded"));
@@ -2209,20 +2215,18 @@ function App({ sample }: { sample?: Part[] }) {
                         <details className="propertyGroup" open>
                           <summary>{tr("สเปกชิ้นส่วน|Part specs")}</summary>
                           {Object.entries(p.d).map(([key, v]) => {
-                            function edit(n: number) {
+                            if (!visibleField(p.k, p.d, key)) return null;
+                            const edit = (n: number) =>
                               patch({
-                                d: {
-                                  ...p!.d,
-                                  [key]: key === "stations" ? Math.round(n) : n,
-                                  ...(key === "stations"
-                                    ? { angle: 360 / Math.round(n) }
-                                    : {}),
-                                },
+                                d: editSpec(
+                                  p.d,
+                                  key,
+                                  key === "stations" ? Math.round(n) : n,
+                                ),
                               });
-                            }
                             return (
                               <label key={key}>
-                                {tr(fields[key])}{" "}
+                                {tr(fieldLabel(p.k, p.d, key))}{" "}
                                 {options[key] ? "" : (units[key] ?? "mm")}
                                 {options[key] ? (
                                   <select
@@ -2249,9 +2253,11 @@ function App({ sample }: { sample?: Part[] }) {
                                     edit,
                                     key === "travel"
                                       ? 0
-                                      : key === "bar"
-                                        ? 0.01
-                                        : 1,
+                                      : key === "radius"
+                                        ? 20
+                                        : key === "bar"
+                                          ? 0.01
+                                          : 1,
                                     key === "stations"
                                       ? 64
                                       : key === "travel"
@@ -2262,6 +2268,15 @@ function App({ sample }: { sample?: Part[] }) {
                               </label>
                             );
                           })}
+                          <ParameterHints
+                            k={p.k}
+                            d={p.d}
+                            feed={p.feed}
+                            tr={tr}
+                            resetAngle={(angle) =>
+                              patch({ d: { ...p.d, angle } })
+                            }
+                          />
                           {p.asset && (
                             <>
                               <label>

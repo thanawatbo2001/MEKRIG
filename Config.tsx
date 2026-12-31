@@ -2,8 +2,15 @@ import { driveDefaults, profilePatch, profileMode } from "./cadDrive";
 import { enums, names, unit } from "./catalog";
 import React, { useState } from "react";
 import type { Part, Vec } from "./model";
-import { home, limits, teachPose, inverse, forward, type Setup } from "./robot";
-import { rate } from "./feed";
+import {
+  linearJoint,
+  home,
+  limits,
+  teachPose,
+  inverse,
+  forward,
+  type Setup,
+} from "./robot";
 type Props = {
   p: Part;
   parts: Part[];
@@ -53,7 +60,8 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
           const v = +e.target.value;
           if (e.target.value && v >= min && v <= max && v !== +x.toFixed(3))
             fn(v);
-          else e.target.value = String(+x.toFixed(3));
+          // Restore the last accepted value when a rejected jog leaves x unchanged.
+          e.target.value = String(+x.toFixed(3));
         }}
       />
     </label>
@@ -84,13 +92,12 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
           200,
         )}
         {num(
-          "สั่น mm|Amplitude mm",
+          "ระยะสั่น mm|Amplitude mm",
           f.amp ?? 1,
           (n) => feed({ amp: n }),
           0.01,
           5,
         )}
-        <small>≈ {rate(p).toFixed(1)} mm/s</small>
         {p.k === 8 ? (
           <>
             <label>
@@ -310,6 +317,8 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
     p.k === 10 || p.k === 14
       ? ["X", "Y", "Z", "R"]
       : j.map((_, i) => "J" + (i + 1));
+  const axisLabel = (i: number) =>
+    axes[i] + " " + (linearJoint(p.k, i) ? "mm" : "°");
   return (
     <div className="spec teach">
       <strong>Teach Pendant</strong>
@@ -376,13 +385,29 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
           )}
         </small>
         {num("TCP mm", s.tcp ?? 45, (n) => set({ tcp: n }), 1)}
-        {num("mm/s", s.speed ?? 450, (n) => set({ speed: n }), 1)}
-        {num("mm/s²", s.accel ?? 1800, (n) => set({ accel: n }), 1, 100000)}
-        {num("°/s", s.jSpeed ?? 120, (n) => set({ jSpeed: n }), 1)}
+        {num(
+          "เชิงเส้น mm/s|Linear mm/s",
+          s.speed ?? 450,
+          (n) => set({ speed: n }),
+          1,
+        )}
+        {num(
+          "ความเร่ง mm/s²|Accel mm/s²",
+          s.accel ?? 1800,
+          (n) => set({ accel: n }),
+          1,
+          100000,
+        )}
+        {num(
+          "เชิงมุม °/s|Angular °/s",
+          s.jSpeed ?? 120,
+          (n) => set({ jSpeed: n }),
+          1,
+        )}
         {ranges.map(([min, max], i) => (
           <div key={i}>
             {num(
-              axes[i] + " min",
+              axisLabel(i) + " min",
               min,
               (n) =>
                 set({ limits: ranges.map((r, k) => (k === i ? [n, max] : r)) }),
@@ -390,7 +415,7 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
               j[i],
             )}
             {num(
-              axes[i] + " max",
+              axisLabel(i) + " max",
               max,
               (n) =>
                 set({ limits: ranges.map((r, k) => (k === i ? [min, n] : r)) }),
@@ -420,12 +445,21 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
       {num("Grip s", s.grip ?? 0, (n) => set({ grip: n }), 0, 30)}
       <details open>
         <summary>Jog · {axes.join(" / ")}</summary>
+        {p.k === 11 && (
+          <small>
+            {tr(
+              "J1 ฐาน · J2 ข้อศอก · J3 เลื่อนลง (+) · J4 ข้อมือ|J1 base · J2 elbow · J3 down (+) · J4 wrist",
+            )}
+          </small>
+        )}
         {j.map((v, i) => (
           <div className="jog" key={i}>
             <button onClick={() => jog(j.map((x, k) => (k === i ? x - 5 : x)))}>
               −
             </button>
-            {num(axes[i], v, (n) => jog(j.map((x, k) => (k === i ? n : x))))}
+            {num(axisLabel(i), v, (n) =>
+              jog(j.map((x, k) => (k === i ? n : x))),
+            )}
             <button onClick={() => jog(j.map((x, k) => (k === i ? x + 5 : x)))}>
               +
             </button>
