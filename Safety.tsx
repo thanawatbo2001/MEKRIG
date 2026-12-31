@@ -81,16 +81,11 @@ export function Tower({ state }: { state: number }) {
     o.position.copy(pos);
     o.quaternion.copy(camera.quaternion);
     o.rotateX(0.13);
-    o.scale.setScalar(
-      (2 * pos.distanceTo(camera.position) * Math.tan((21 * Math.PI) / 180)) /
-        size.height /
-        Math.hypot(
-          1,
-          (((1 - 54 / size.width) * size.width) / size.height) *
-            Math.tan((21 * Math.PI) / 180),
-          (1 - 136 / size.height) * Math.tan((21 * Math.PI) / 180),
-        ),
-    );
+    // One CSS pixel in world units at the indicator's depth, for either projection.
+    o.scale.setScalar(2 / (camera.projectionMatrix.elements[5] * size.height) *
+      (camera instanceof T.PerspectiveCamera
+        ? pos.clone().applyMatrix4(camera.matrixWorldInverse).z * -1
+        : 1));
   });
   return (
     <group ref={ref}>

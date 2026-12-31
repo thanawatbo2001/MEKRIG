@@ -66,6 +66,7 @@ import { indexCell, indexCellTitle } from "./indexCell";
 import { batchParts, feederDemo, cellDemo } from "./model";
 import { Diagnostics, Library } from "./Workspace";
 import { PartBrowser } from "./PartBrowser";
+import { alternateCamera, frustumScale, workspaceFov } from "./projection";
 import { useViewportKeys, type ViewTools } from "./ViewportKeys";
 import { useLayout } from "./layout";
 import { useMotion, Specs } from "./Timing";
@@ -223,24 +224,45 @@ const zero: Vec = [0, 0, 0],
   rad = Math.PI / 180;
 const views: Vec[] = [
   [850, 720, 1050],
-  [0, 0, 1450],
-  [1450, 0, 0],
+  [0, 70, 1450],
+  [1450, 70, 0],
   [0, 1450, 0.001],
 ];
 function Camera({
+  orthographic,
   view,
   tools,
   presenting,
 }: {
   presenting: boolean;
+  orthographic: boolean;
   view: number[];
   tools: ViewTools;
 }) {
   const camera = useThree((s) => s.camera),
     orbit = useRef<any>(null);
   const size = useThree((s) => s.size);
+  const set = useThree((s) => s.set);
+  const invalidate = useThree((s) => s.invalidate);
+  const pendingTarget = useRef<T.Vector3 | null>(null);
   useViewportKeys(tools, orbit);
-  useEffect(() => {
+  React.useLayoutEffect(() => {
+    const controls = orbit.current;
+    if (orthographic !== (camera instanceof T.OrthographicCamera)) {
+      // OrbitControls is recreated for the new camera. Restore its pan before
+      // the first frame instead of running the current view preset again.
+      pendingTarget.current = controls.target.clone();
+      set({ camera: alternateCamera(camera, controls.target, size) });
+      return;
+    }
+    if (pendingTarget.current) {
+      controls.target.copy(pendingTarget.current);
+      pendingTarget.current = null;
+      controls.maxDistance = Math.max(15000, camera.position.distanceTo(controls.target) * 1.5);
+      controls.update();
+      invalidate();
+      return;
+    }
     camera.position.set(...views[view[0]]);
     if (mountExample && view[0] === 0) camera.position.set(310, 365, 675);
     else if (lightExample && view[0] === 0) camera.position.set(270, 575, 540);
@@ -260,8 +282,13 @@ function Camera({
       orbit.current.target.set(x, 130, 0);
       camera.position.set(355, 990, 1290).multiplyScalar(scale).add(orbit.current.target);
     }
-    orbit.current.update();
-  }, [view, camera]);
+    if (camera instanceof T.OrthographicCamera) {
+      camera.zoom = size.height / (frustumScale * camera.position.distanceTo(controls.target));
+      camera.updateProjectionMatrix();
+    }
+    controls.update();
+    invalidate();
+  }, [view, camera, orthographic]);
   useEffect(() => {
     if (!presenting) return;
     const frame = requestAnimationFrame(() => tools.fit.current());
@@ -273,6 +300,8 @@ function Camera({
       ref={orbit}
       minDistance={30}
       maxDistance={15000}
+      minZoom={size.height / (frustumScale * Math.max(15000, camera.far / 2))}
+      maxZoom={size.height / (frustumScale * 30)}
     />
   );
 }
@@ -419,6 +448,7 @@ function App({ sample }: { sample?: Part[] }) {
   const [showTree, setShowTree] = useState(
     indexCellExample || coverDemo || lightExample || mountExample,
   );
+  const [orthographic, setOrthographic] = useState(false);
   const [footprint, measure] = useState(false);
   const offline = useOfflineApp();
   const [showInstall, setShowInstall] = useState(false);
@@ -1420,6 +1450,18 @@ function App({ sample }: { sample?: Part[] }) {
       {tr(layout.wide ? "คืนแผง|Restore panels" : "ขยาย 3D|Expand 3D")}
     </button>
   );
+  const projectionButton = (
+    <button
+      className={"projectionToggle" + (orthographic ? " active" : "")}
+      aria-pressed={orthographic}
+      onClick={() => setOrthographic((enabled) => !enabled)}
+      title={orthographic
+        ? tr("ภาพฉายขนาน · กดเพื่อกลับเป็น Perspective|Orthographic · Switch to Perspective")
+        : tr("Perspective · กดเพื่อใช้ภาพฉายขนาน ขนาดไม่เปลี่ยนตามระยะ|Perspective · Switch to Orthographic for constant scale at any depth")}
+    >
+      Orthographic
+    </button>
+  );
   const fitButton = (
     <button
       title={tr("จัดภาพให้พอดี (F)|Fit view (F)")}
@@ -1823,6 +1865,7 @@ function App({ sample }: { sample?: Part[] }) {
                   ))}
                   <hr />
                   {fitButton}
+                  {projectionButton}
                   {wideButton}
                   {theme.edgeButton}
                   {visibilityTools}
@@ -2021,7 +2064,7 @@ function App({ sample }: { sample?: Part[] }) {
           )}
           <Canvas
             frameloop="demand"
-            camera={{ fov: 42, near: 1, far: 30000, position: views[0] }}
+            camera={{ fov: workspaceFov, near: 1, far: 30000, position: views[0] }}
             onPointerMissed={(e) =>
               e.button === 0 &&
               !assembly.panel &&
@@ -2055,6 +2098,7 @@ function App({ sample }: { sample?: Part[] }) {
               />
             )}
             <Camera
+              orthographic={orthographic}
               presenting={!engineering}
               view={view}
               tools={{
@@ -2160,6 +2204,7 @@ function App({ sample }: { sample?: Part[] }) {
               <span>{tr("ขนาด|Size")}</span>
             </button>
             {fitButton}
+            {projectionButton}
             {["สามมิติ|Iso", "หน้า|Front", "ข้าง|Side", "บน|Top", "รีเซ็ต|Reset"]
               .slice(0, engineering ? 5 : 4)
               .map((s, i) => (
