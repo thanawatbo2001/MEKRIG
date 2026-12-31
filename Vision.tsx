@@ -615,6 +615,7 @@ export function VisionHUD({
               ))}
             </div>
           )}
+          <small>{tr("ผลภาพจากกล้องนี้ในรอบปัจจุบัน|This camera · shots this cycle")}</small>
           <div className="visionTotals">
             <b>OK {done.length - ng}</b>
             <b>NG {ng}</b>

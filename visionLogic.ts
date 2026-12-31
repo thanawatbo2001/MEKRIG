@@ -221,15 +221,9 @@ export function byWorkpiece(reports: Report[]) {
 }
 
 // A part inspected repeatedly or by two cameras only counts once per cycle.
-export function tally(reports: Report[], tracked: boolean, forceNg = false) {
-  if (!tracked) {
-    const ng = Number(forceNg || reports.some((r) => r.ng));
-    return { pass: 1 - ng, ng };
-  }
+export function tally(reports: Report[]) {
   const outcomes = byWorkpiece(reports);
-  const ng = [...outcomes.values()].filter(
-    (group) => forceNg || group.ng,
-  ).length;
+  const ng = [...outcomes.values()].filter((group) => group.ng).length;
   return { pass: outcomes.size - ng, ng };
 }
 

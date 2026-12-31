@@ -11,7 +11,9 @@ import {
   settleTime,
   type ManualTimes,
 } from "./triggers";
-import { VISION, tally, type Override } from "./visionLogic";
+import { production } from "./production";
+import { ProductionKpi } from "./ProductionKpi";
+import { VISION, type Override } from "./visionLogic";
 import { useSafety } from "./Safety";
 import { Flow } from "./Flow";
 import React, { useEffect, useMemo, useState, useRef } from "react";
@@ -244,11 +246,11 @@ export function useMotion(
       (a) => a.op === "Inspect" && modeOf(a) !== "timeline",
     ),
   );
-  const perCycle = useMemo(
-    () => tally(chart.reports, tracked, ngTest),
-    [chart, tracked, ngTest],
-  );
-  const pieces = perCycle.pass + perCycle.ng;
+  const output = useMemo(() => production(chart, sequence), [chart, sequence]);
+  // Without inspection commands the legacy safety counters describe cycles only.
+  const perCycle = output.vision
+    ? output.perCycle
+    : { pass: Number(!ngTest && !output.pending), ng: Number(ngTest && !output.pending) };
   const scroll = useRef<HTMLDivElement>(null);
   const [counts, count] = useState({ pass: 0, ng: 0 });
   const eligible = useRef(true);
@@ -264,15 +266,6 @@ export function useMotion(
   const deviceName = longest
     ? name(parts.find((p) => p.id === longest.part)!)
     : "—";
-  const hint = tr(
-    "กำลังผลิตตามจำนวนชิ้นต่อรอบจำลอง|Theoretical output by parts per simulated cycle",
-  );
-  const output = (hours: number) =>
-    duration
-      ? Math.floor((3600 * hours * pieces) / duration + 1e-9).toLocaleString(
-          "en-US",
-        )
-      : "—";
   const kpi = (
     <div className="kpi" aria-label="KPI">
       {!hiddenKpis.includes("cycle") && (
@@ -281,20 +274,12 @@ export function useMotion(
           <strong>{duration ? duration.toFixed(3) + " s" : "—"}</strong>
         </div>
       )}
-      {!hiddenKpis.includes("rate") && (
-        <div title={hint}>
-          <small>
-            {tr("ชิ้น/ชม.|pcs/h")} · {pieces} {tr("ชิ้น/รอบ|pc/cycle")}
-          </small>
-          <strong>{output(1)}</strong>
-        </div>
-      )}
-      {!hiddenKpis.includes("shift") && (
-        <div title={hint}>
-          <small>{tr("ชิ้น/กะ 8 ชม.|pcs/8 h shift")}</small>
-          <strong>{output(8)}</strong>
-        </div>
-      )}
+      <ProductionKpi
+        data={output}
+        rate={!hiddenKpis.includes("rate")}
+        shift={!hiddenKpis.includes("shift")}
+        tr={tr}
+      />
       {!hiddenKpis.includes("constraint") && (
         <div title={deviceName} className="constraint">
           <small>{tr("คอขวด · ขั้นตอนนานสุด|Bottleneck · longest step")}</small>
@@ -328,11 +313,11 @@ export function useMotion(
         <>
           {" "}
           <div className="good">
-            <small>{tr("ผ่าน|Pass")}</small>
+            <small>{output.vision ? tr("OK สะสม|Total OK") : tr("รอบปกติ|Normal cycles")}</small>
             <strong>{counts.pass}</strong>
           </div>
           <div className="reject">
-            <small>NG</small>
+            <small>{output.vision ? tr("NG สะสม|Total NG") : tr("รอบ NG|NG cycles")}</small>
             <strong>{counts.ng}</strong>
           </div>
           <button
