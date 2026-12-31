@@ -1,3 +1,4 @@
+import { SpecNumber } from "./SpecNumber";
 import { driveDefaults, profilePatch, profileMode } from "./cadDrive";
 import { enums, names, unit } from "./catalog";
 import React, { useState } from "react";
@@ -42,27 +43,19 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
     fn: (n: number) => void,
     min = -10000,
     max = 10000,
+    integer = false,
   ) => (
     <label key={label}>
       {tr(label)}
-      <input
-        type="number"
-        aria-label={tr(label)}
+      <SpecNumber
         key={x}
-        step="any"
+        value={x}
+        label={tr(label)}
         min={min}
         max={max}
-        defaultValue={+x.toFixed(3)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-        onBlur={(e) => {
-          const v = +e.target.value;
-          if (e.target.value && v >= min && v <= max && v !== +x.toFixed(3))
-            fn(v);
-          // Restore the last accepted value when a rejected jog leaves x unchanged.
-          e.target.value = String(+x.toFixed(3));
-        }}
+        change={fn}
+        tr={tr}
+        integer={integer}
       />
     </label>
   );
@@ -72,9 +65,10 @@ export function Config({ p, parts, patch, batch, name, tr }: Props) {
         {num(
           "จำนวน|Quantity",
           f.count ?? 6,
-          (n) => feed({ count: Math.round(n) }),
+          (n) => feed({ count: n }),
           1,
           100,
+          true,
         )}
         {num(
           "ระยะคิว mm|Pitch mm",

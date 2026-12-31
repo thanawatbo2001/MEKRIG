@@ -739,7 +739,7 @@ export function CatalogManager({
                       }
                     >
                       <Copy />
-                      {tr("คัดลอก|Duplicate")}
+                      {tr("ทำสำเนา|Duplicate")}
                     </button>
                   </div>
                 </div>

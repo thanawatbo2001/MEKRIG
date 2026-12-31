@@ -12,7 +12,8 @@ try {
   const { editSpec, visibleField, followsStations } =
     await dev.ssrLoadModule("/parameters.ts");
   const { rate } = await dev.ssrLoadModule("/feed.ts");
-  const { create, timing, sample } = await dev.ssrLoadModule("/motion.ts");
+  const { create, timing, sample, transferIssue } =
+    await dev.ssrLoadModule("/motion.ts");
   const { home, linearJoint } = await dev.ssrLoadModule("/robot.ts");
   const { readProject, projectBlob } = await dev.ssrLoadModule("/cad.ts");
   for (const k of [8, 9]) {
@@ -54,6 +55,15 @@ try {
   const item = make(6, 2, 65, 0, 85);
   item.d.width = 260;
   item.d.length = 100;
+  const transfer = { item: item.id, table: table.id, value: 1 };
+  assert.equal(transferIssue([table, item], transfer), undefined);
+  assert.match(
+    transferIssue([table, item], { ...transfer, station: 9 }),
+    /สถานี/,
+  );
+  assert.match(transferIssue([table], transfer), /หยิบ/);
+  assert.match(transferIssue([item], transfer), /จุดวาง/);
+  assert.match(transferIssue([table, item], { ...transfer, value: 0 }), /เวลา/);
   const sensor = make(5, 3);
   assert.equal(sample([sensor, item], [], 0)[0].sensed, 2);
   for (const shape of [1, 2]) {

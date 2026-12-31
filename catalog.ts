@@ -67,7 +67,7 @@ export const schemas = [
 export const byCategory = new Map(schemas.map((s) => [s.category, s]));
 export const names: Record<string, string> = {
   ...fields,
-  flow: "อัตราไหล|Flow",
+  flow: "ตัวคูณความเร็ว|Speed factor",
   extend: "เวลายืด|Extend time",
   retract: "เวลาหด|Retract time",
   index: "เวลาต่อครั้ง|Index time",

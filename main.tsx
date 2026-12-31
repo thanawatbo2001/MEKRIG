@@ -1,3 +1,4 @@
+import { SpecNumber } from "./SpecNumber";
 import { InstallDialog, UpdateNotice, useOfflineApp } from "./OfflineApp";
 import { brand, release } from "./brand";
 import { appendSnapshot } from "./history";
@@ -1248,24 +1249,9 @@ function App({ sample }: { sample?: Part[] }) {
     change: (n: number) => void,
     min = -1e6,
     max = 1e6,
+    integer = false,
   ) {
-    return (
-      <input
-        type="number"
-        key={value}
-        defaultValue={+value.toFixed(3)}
-        step="any"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-        onBlur={(e) => {
-          const n = Number(e.target.value);
-          if (e.target.value && n >= min && n <= max && n !== +value.toFixed(3))
-            change(n);
-          else e.target.value = String(+value.toFixed(3));
-        }}
-      />
-    );
+    return <SpecNumber key={value} value={value} min={min} max={max} change={change} tr={tr} integer={integer} />;
   }
   function removePart() {
     if (!p) return;
@@ -1532,7 +1518,7 @@ function App({ sample }: { sample?: Part[] }) {
                   },
                   {
                     icon: Copy,
-                    label: tr("คัดลอก|Duplicate"),
+                    label: tr("ทำสำเนา|Duplicate"),
                     disabled: motion.playing,
                     run: () => add(p.k, true),
                   },
@@ -1738,7 +1724,7 @@ function App({ sample }: { sample?: Part[] }) {
                     onClick={() => p && add(p.k, true)}
                   >
                     <Copy />
-                    {tr("คัดลอก|Duplicate")}
+                    {tr("ทำสำเนา|Duplicate")}
                   </button>
                   <button disabled={!p || multiple} onClick={removePart}>
                     <Trash2 />
@@ -2263,6 +2249,7 @@ function App({ sample }: { sample?: Part[] }) {
                                       : key === "travel"
                                         ? 100
                                         : 100000,
+                                    key === "stations",
                                   )
                                 )}
                               </label>
@@ -2595,7 +2582,7 @@ function App({ sample }: { sample?: Part[] }) {
                           onClick={() => add(p.k, true)}
                         >
                           <Copy />
-                          {tr("คัดลอก|Duplicate")}
+                          {tr("ทำสำเนา|Duplicate")}
                         </button>
                         <button
                           className="text-red-600"

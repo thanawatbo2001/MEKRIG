@@ -1497,3 +1497,7 @@ main nav button:not(.active):hover {
 }
 .parameterHint button { display: block; margin-top: 5px; }
 .parameterHint summary { cursor: pointer; text-decoration: underline; }
+
+label:has(> .specWarning) { flex-wrap: wrap; }
+.specWarning { flex-basis: 100%; margin-top: 4px; color: #a6370a; white-space: normal; }
+[data-theme="dark"] .specWarning { color: #ffbb89; }

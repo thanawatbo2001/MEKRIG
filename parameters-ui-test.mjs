@@ -24,6 +24,24 @@ try {
     await input.fill(String(value));
     await input.press("Enter");
   };
+  await add("SCARA");
+  await p.getByRole("button", { name: "＋ หยิบ → วาง" }).click();
+  await p.getByText("เลือกชิ้นงานและจุดวาง", { exact: true }).waitFor();
+  assert.match(await p.getByLabel("Pick item").innerText(), /เพิ่มชิ้นงาน/);
+  assert.match(await p.getByLabel("Place table").innerText(), /เพิ่มจุดวาง/);
+  await add("กระบอกลม");
+  const warning = specs.locator(".specWarning");
+  await edit(/ระยะชัก/, -12);
+  assert.match(await warning.innerText(), /1–100000.*ยังใช้ค่าเดิม/);
+  assert.equal(await specs.getByLabel(/ระยะชัก/).inputValue(), "120");
+  await edit(/ระยะชัก/, 150);
+  assert.equal(await warning.count(), 0);
+  await p.getByText("ตั้งค่าการเคลื่อนที่", { exact: true }).first().click();
+  const factor = p.getByLabel(/ตัวคูณความเร็ว/).first();
+  await factor.fill("101");
+  await factor.press("Tab");
+  assert.equal(await factor.inputValue(), "80");
+  await p.getByText(/10–100 .*ยังใช้ค่าเดิม/).waitFor();
   const hint = specs.locator(".parameterHint");
   await add("Linear Feeder");
   await edit(/ความเร็วที่ตั้ง/, 300);
@@ -42,6 +60,11 @@ try {
   await shape.selectOption("0");
   assert.equal(await specs.getByLabel(/กว้าง mm/).inputValue(), "260");
   await add("โต๊ะหมุน");
+  for (const n of [0, 2.5]) {
+    await edit(/จำนวนสถานี/, n);
+    assert.match(await warning.innerText(), /จำนวนเต็ม 1–64/);
+    assert.equal(await specs.getByLabel(/จำนวนสถานี/).inputValue(), "4");
+  }
   await edit(/มุมต่อครั้ง/, 60);
   await edit(/จำนวนสถานี/, 8);
   assert.equal(await specs.getByLabel(/มุมต่อครั้ง/).inputValue(), "60");

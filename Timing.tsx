@@ -1,3 +1,4 @@
+import { SpecNumber } from "./SpecNumber";
 import type { Metric } from "./Presentation";
 import { UtilityPanel, type UtilityOptions } from "./UtilityPanel";
 import { TriggerEditor } from "./TriggerEditor";
@@ -14,6 +15,9 @@ import { Flow } from "./Flow";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import {
   air,
+  isPickable,
+  isDestination,
+  transferIssue,
   timing,
   type Block,
   create,
@@ -53,21 +57,14 @@ export function Specs({
   ) => (
     <label>
       {tr(label)}
-      <input
-        type="number"
+      <SpecNumber
+        key={key + value}
+        value={value}
+        exact
         min={min}
         max={max}
-        step="any"
-        key={key + value}
-        defaultValue={value}
-        onBlur={(e) => {
-          const n = +e.target.value;
-          if (n >= min && n <= max && n !== value) edit({ [key]: n });
-          else e.target.value = String(value);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
+        change={(n) => edit({ [key]: n })}
+        tr={tr}
       />
     </label>
   );
@@ -76,7 +73,7 @@ export function Specs({
     return (
       <p className="spec">
         {tr(
-          "กด ＋ ในแถวอุปกรณ์นี้ แล้วเลือกชิ้นงาน โต๊ะ และ Station ให้โต๊ะเริ่มหมุนหลังวางเสร็จ|Use ＋ in this lane to choose an item, table and station. Start indexing after placement.",
+          "เลือกชิ้นงานและจุดวางในบล็อกหยิบไปวาง ถ้าใช้โต๊ะหมุนให้เลือกสถานีด้วย|Choose a workpiece and destination in the transfer block. For an index table, select a station too.",
         )}
       </p>
     );
@@ -91,7 +88,7 @@ export function Specs({
   if (p.k === 1)
     return (
       <div className="spec">
-        {input("flow", "อัตราไหล %|Flow %", m.flow ?? 80, 10, 100)}
+        {input("flow", "ตัวคูณความเร็ว %|Speed factor %", m.flow ?? 80, 10, 100)}
         <p>
           ↑ {air(p).toFixed(3)} s · ↓ {air(p, true).toFixed(3)} s
         </p>
@@ -107,7 +104,7 @@ export function Specs({
           {m.flow ?? 80}/100) × √({d.bar}/6) × (40/{d.bore})² mm/s
           <br />↑ = {d.stroke}/v · ↓ = 0.84 × ↑<br />
           {tr(
-            "สมมติความเร็วอ้างอิง 300 mm/s แกน 40% ของรูใน ไม่รวมโหลด|Assumes 300 mm/s baseline, rod 40% of bore, no load.",
+            "ความเร็วอ้างอิง 300 mm/s เส้นผ่านศูนย์กลางก้านสูบ 40% ของขนาดกระบอกสูบ ไม่รวมโหลด|Assumes 300 mm/s baseline, rod 40% of bore, no load.",
           )}
         </details>
       </div>
@@ -115,6 +112,9 @@ export function Specs({
   if (p.k === 2)
     return (
       <p className="spec">
+        {tr("เริ่มที่|Starts at")} {+((d.stroke * d.travel) / 100).toFixed(3)} mm /{" "}
+        {d.stroke} mm
+        <br />
         {tr("เต็มช่วง|Full stroke")} ·{" "}
         {servo(d.stroke, d.speed, d.acc, d.dec).duration.toFixed(3)} s
       </p>
@@ -138,7 +138,12 @@ export function Specs({
   if (p.k === 5)
     return (
       <>
-        {input("range", "ระยะ +X (mm)|Range +X (mm)", m.range ?? 100, 1)}
+        <small>
+          {tr(
+            "วัดตามแกน +X ของเซนเซอร์จากหน้าหัวตรวจ|Measured from the sensing face along the sensor’s local +X axis",
+          )}
+        </small>
+        {input("range", "ระยะตรวจจับ (mm)|Range (mm)", m.range ?? 100, 1)}
         <label>
           {tr("เป้าหมาย|Target")}
           <select
@@ -491,7 +496,8 @@ export function useMotion(
         (p.k >= 8 && p.k <= 14),
     ),
     current = blocks.find((b) => b.id === selected),
-    device = parts.find((a) => a.id === current?.part);
+    device = parts.find((a) => a.id === current?.part),
+    issue = current?.op === "Transfer" && transferIssue(parts, current);
   function update(id: number, actions: Action[]) {
     const next = parts.map((a) =>
       a.id === id ? { ...a, motion: { ...a.motion, actions } } : a,
@@ -519,9 +525,7 @@ export function useMotion(
         op,
         ...(p.k >= 10 && p.k <= 14
           ? {
-              item: parts.find(
-                (a) => [6, 7].includes(a.k) && !a.fixed && !a.drive,
-              )?.id,
+              item: parts.find(isPickable)?.id,
               table: parts.find((a) => a.k === 4)?.id,
               station: 1,
             }
@@ -882,17 +886,15 @@ export function useMotion(
                         }
                       >
                         <option disabled value={0}>
-                          —
+                          {parts.some(isPickable)
+                            ? tr("เลือก…|Select…")
+                            : tr("เพิ่มชิ้นงาน|Add workpiece")}
                         </option>
-                        {parts
-                          .filter(
-                            (a) => [6, 7].includes(a.k) && !a.fixed && !a.drive,
-                          )
-                          .map((a) => (
-                            <option value={a.id} key={a.id}>
-                              {name(a)}
-                            </option>
-                          ))}
+                        {parts.filter(isPickable).map((a) => (
+                          <option value={a.id} key={a.id}>
+                            {name(a)}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <label>
@@ -909,19 +911,15 @@ export function useMotion(
                         }
                       >
                         <option disabled value={0}>
-                          —
+                          {parts.some(isDestination)
+                            ? tr("เลือก…|Select…")
+                            : tr("เพิ่มจุดวาง เช่น ถาด|Add destination, e.g. tray")}
                         </option>
-                        {parts
-                          .filter(
-                            (a) =>
-                              [3, 4, 9, 15].includes(a.k) ||
-                              (a.k === 16 && a.d.mount === 1),
-                          )
-                          .map((a) => (
-                            <option value={a.id} key={a.id}>
-                              {name(a)}
-                            </option>
-                          ))}
+                        {parts.filter(isDestination).map((a) => (
+                          <option value={a.id} key={a.id}>
+                            {name(a)}
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <select
@@ -1121,13 +1119,15 @@ export function useMotion(
                   </small>
                 )}
                 <strong>
-                  {current.waiting
-                    ? current.when
-                      ? tr("รอผลจาก Inspect|Awaiting Inspect") +
-                        " · " +
-                        current.when.toUpperCase()
-                      : tr("รอสัญญาณหรือลิงก์วน|Waiting or cyclic link")
-                    : (current.end - current.begin).toFixed(3) + " s"}
+                  {issue
+                    ? tr(issue)
+                    : current.waiting
+                      ? current.when
+                        ? tr("รอผลจาก Inspect|Awaiting Inspect") +
+                          " · " +
+                          current.when.toUpperCase()
+                        : tr("รอสัญญาณหรือลิงก์วน|Waiting or cyclic link")
+                      : (current.end - current.begin).toFixed(3) + " s"}
                 </strong>
                 <button
                   onClick={() => {

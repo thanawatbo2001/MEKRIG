@@ -546,7 +546,25 @@ function transferTimes(
   ].map((length) => Math.max(0.001, servo(length, speed, acc, acc).duration));
 }
 
-function isDestination(p: Part) {
+export function isPickable(p: Part) {
+  return [6, 7].includes(p.k) && !p.fixed && !p.drive;
+}
+export function transferIssue(parts: Part[], a: Action) {
+  const missingItem = !parts.some((p) => p.id === a.item && isPickable(p));
+  const destination = parts.find((p) => p.id === a.table && isDestination(p));
+  if (missingItem && !destination)
+    return "เลือกชิ้นงานและจุดวาง|Select item and destination";
+  if (missingItem) return "เลือกชิ้นงานที่จะหยิบ|Select a workpiece";
+  if (!destination) return "เลือกจุดวางชิ้นงาน|Select a destination";
+  const station = a.station ?? 1;
+  if (
+    destination.k === 4 &&
+    !(station >= 1 && station <= destination.d.stations)
+  )
+    return "เลือกสถานีที่มีบนโต๊ะ|Select a valid table station";
+  if (a.value <= 0) return "ตั้งเวลามากกว่า 0 วินาที|Set duration above 0 s";
+}
+export function isDestination(p: Part) {
   return [3, 4, 9, 15].includes(p.k) || (p.k === VISION && p.d.mount === 1);
 }
 function handoff(
@@ -1104,23 +1122,7 @@ export function compile(
           const invalid =
             (["MoveJ", "MoveL"].includes(a.op) &&
               !p.setup?.points?.[a.point ?? 0]) ||
-            (a.op === "Transfer" &&
-              (!parts.some(
-                (x) =>
-                  x.id === a.item &&
-                  [6, 7].includes(x.k) &&
-                  !x.fixed &&
-                  !x.drive,
-              ) ||
-                !parts.some(
-                  (x) =>
-                    x.id === a.table &&
-                    isDestination(x) &&
-                    (x.k !== 4 ||
-                      ((a.station ?? 1) >= 1 &&
-                        (a.station ?? 1) <= x.d.stations)),
-                ) ||
-                a.value <= 0));
+            (a.op === "Transfer" && !!transferIssue(parts, a));
           // One block runs once, after the first matching completed shot.
           // A transfer can only consume a result for its configured workpiece.
           const resultReport =
