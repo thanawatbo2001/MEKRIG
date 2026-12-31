@@ -72,6 +72,7 @@ export type Block = Action & {
   begin: number;
   end: number;
   waiting: boolean;
+  missedTrigger?: boolean;
 };
 export const ops = [
   "Wait",
@@ -1188,6 +1189,7 @@ export function compile(
               begin: 0,
               end: 0,
               waiting: true,
+              missedTrigger: true,
               source: undefined,
             });
           continue;

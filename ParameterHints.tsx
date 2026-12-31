@@ -17,6 +17,12 @@ export function ParameterHints({
   tr: (s: string) => string;
   resetAngle: (angle: number) => void;
 }) {
+  if (k === 1)
+    return (
+      <div className="parameterHint">
+        {tr("เริ่มที่|Starts at")} {d.travel}% · {display(d.stroke * d.travel / 100)} mm / {d.stroke} mm
+      </div>
+    );
   if (k === 4 && d.stations > 0 && Number.isFinite(d.angle)) {
     const angle = 360 / d.stations;
     return (

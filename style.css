@@ -1501,3 +1501,68 @@ main nav button:not(.active):hover {
 label:has(> .specWarning) { flex-wrap: wrap; }
 .specWarning { flex-basis: 100%; margin-top: 4px; color: #a6370a; white-space: normal; }
 [data-theme="dark"] .specWarning { color: #ffbb89; }
+
+.timing .sequenceButton {
+  font-size: 12px;
+  font-weight: 600;
+}
+.timing button.sequenceButton[data-warning="true"] {
+  background: #ffe4ac;
+  color: #703900;
+  border-color: #db9a38;
+}
+#sequenceList {
+  margin: auto;
+  width: min(500px, 92vw);
+  max-height: 70vh;
+  background: var(--bg, white);
+  color: var(--ink, #173451);
+  border: 1px solid var(--line, #cfdfef);
+  border-radius: 12px;
+  box-shadow: 0 12px 48px #03162d55;
+  padding: 14px;
+  font-size: 14px;
+  white-space: normal;
+}
+#sequenceList::backdrop { background: #04152d38; }
+.sequenceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#sequenceList p { margin: 4px 0 12px; }
+#sequenceList .sequenceRow {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+  min-height: 38px;
+  padding: 7px 10px;
+}
+#sequenceList .sequenceRow:disabled { opacity: 1; }
+.sequenceRow small { display: block; font-size: 13px; }
+.sequenceRow em { font-style: normal; font-size: 13px; }
+#sequenceList .sequenceRow[data-state="waiting"] {
+  border-color: #d99638;
+  border-left-width: 4px;
+  padding-left: 7px;
+}
+.timing .lane button.block.skipped { background: #627388; }
+.timing .lane button.shortBlock {
+  color: transparent;
+  white-space: nowrap;
+}
+.timing .shortBlock [data-edge] { color: white; }
+@container (min-width: 30px) {
+  .timing .shortBlock::after {
+    content: "#" attr(data-action);
+    position: absolute;
+    inset: 0;
+    line-height: 26px;
+    color: white;
+    pointer-events: none;
+  }
+}

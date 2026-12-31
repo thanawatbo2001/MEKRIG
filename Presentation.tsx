@@ -4,11 +4,11 @@ import { Maximize, Minimize, ListFilter } from "lucide-react";
 
 const metrics = {
   cycle: "เวลาต่อรอบ|Cycle time",
-  rate: "ชิ้นต่อชั่วโมง (UPH)|Units per hour (UPH)",
-  shift: "ชิ้นต่อกะ 8 ชั่วโมง|Units per 8 h shift",
+  rate: "รอบและชิ้นงานต่อชั่วโมง|Cycles and parts per hour",
+  shift: "ประมาณการต่อกะ 8 ชั่วโมง|8 h shift estimates",
   constraint: "คอขวด|Bottleneck",
   utilities: "สาธารณูปโภค|Utilities",
-  vision: "ยอดผ่าน / NG|Pass / NG counts",
+  vision: "ยอดสะสม|Cumulative totals",
 };
 export type Metric = keyof typeof metrics;
 

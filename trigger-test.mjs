@@ -120,12 +120,12 @@ try {
       [false, true, false],
     );
     assert.equal(new Set(c.reports.map((r) => r.key)).size, 3);
-    assert.deepEqual(tally(c.reports, true), { pass: 2, ng: 1 });
-    assert.deepEqual(tally(c.reports.concat(c.reports), true), {
+    assert.deepEqual(tally(c.reports), { pass: 2, ng: 1 });
+    assert.deepEqual(tally(c.reports.concat(c.reports)), {
       pass: 2,
       ng: 1,
     });
-    assert.deepEqual(tally([], true), { pass: 0, ng: 0 });
+    assert.deepEqual(tally([]), { pass: 0, ng: 0 });
     near(c.duration, 3);
     c.reports.forEach((r, i) => {
       near(r.begin, 0.38 + 0.9 * i);
@@ -270,7 +270,7 @@ try {
     const combined = compile([...parts, other]);
     assert.equal(combined.reports.length, 6);
     near(combined.duration, 4.77);
-    assert.deepEqual(tally(combined.reports, true), { pass: 2, ng: 1 });
+    assert.deepEqual(tally(combined.reports), { pass: 2, ng: 1 });
   }
   {
     const { parts } = demo();

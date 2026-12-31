@@ -1,3 +1,5 @@
+import { sequenceStatus } from "./sequenceStatus";
+import { SequenceList } from "./SequenceList";
 import { SpecNumber } from "./SpecNumber";
 import type { Metric } from "./Presentation";
 import { UtilityPanel, type UtilityOptions } from "./UtilityPanel";
@@ -9,7 +11,9 @@ import {
   settleTime,
   type ManualTimes,
 } from "./triggers";
-import { VISION, tally, type Override } from "./visionLogic";
+import { production } from "./production";
+import { ProductionKpi } from "./ProductionKpi";
+import { VISION, type Override } from "./visionLogic";
 import { useSafety } from "./Safety";
 import { Flow } from "./Flow";
 import React, { useEffect, useMemo, useState, useRef } from "react";
@@ -219,6 +223,16 @@ export function useMotion(
       return compile(parts, overrides, manual, ngTest ? {} : latched);
     }, [parts, forced, ngTest, manual, latched]),
     { duration, blocks, signals } = chart;
+  const language = tr("ไทย|English");
+  const sequence = useMemo(
+    () => sequenceStatus(parts, chart, tr),
+    [parts, chart, language],
+  );
+  const byCommand = useMemo(
+    () => new Map(sequence.map(r => [r.block.id, r])),
+    [sequence],
+  );
+  const ended = active && duration > 0 && time >= duration && !playing;
   const roots = useMemo(() => {
     const seen = new Set<number>();
     return blocks.filter((b) => {
@@ -232,11 +246,11 @@ export function useMotion(
       (a) => a.op === "Inspect" && modeOf(a) !== "timeline",
     ),
   );
-  const perCycle = useMemo(
-    () => tally(chart.reports, tracked, ngTest),
-    [chart, tracked, ngTest],
-  );
-  const pieces = perCycle.pass + perCycle.ng;
+  const output = useMemo(() => production(chart, sequence), [chart, sequence]);
+  // Without inspection commands the legacy safety counters describe cycles only.
+  const perCycle = output.vision
+    ? output.perCycle
+    : { pass: Number(!ngTest && !output.pending), ng: Number(ngTest && !output.pending) };
   const scroll = useRef<HTMLDivElement>(null);
   const [counts, count] = useState({ pass: 0, ng: 0 });
   const eligible = useRef(true);
@@ -252,15 +266,6 @@ export function useMotion(
   const deviceName = longest
     ? name(parts.find((p) => p.id === longest.part)!)
     : "—";
-  const hint = tr(
-    "กำลังผลิตตามจำนวนชิ้นต่อรอบจำลอง|Theoretical output by parts per simulated cycle",
-  );
-  const output = (hours: number) =>
-    duration
-      ? Math.floor((3600 * hours * pieces) / duration + 1e-9).toLocaleString(
-          "en-US",
-        )
-      : "—";
   const kpi = (
     <div className="kpi" aria-label="KPI">
       {!hiddenKpis.includes("cycle") && (
@@ -269,20 +274,12 @@ export function useMotion(
           <strong>{duration ? duration.toFixed(3) + " s" : "—"}</strong>
         </div>
       )}
-      {!hiddenKpis.includes("rate") && (
-        <div title={hint}>
-          <small>
-            {tr("ชิ้น/ชม.|pcs/h")} · {pieces} {tr("ชิ้น/รอบ|pc/cycle")}
-          </small>
-          <strong>{output(1)}</strong>
-        </div>
-      )}
-      {!hiddenKpis.includes("shift") && (
-        <div title={hint}>
-          <small>{tr("ชิ้น/กะ 8 ชม.|pcs/8 h shift")}</small>
-          <strong>{output(8)}</strong>
-        </div>
-      )}
+      <ProductionKpi
+        data={output}
+        rate={!hiddenKpis.includes("rate")}
+        shift={!hiddenKpis.includes("shift")}
+        tr={tr}
+      />
       {!hiddenKpis.includes("constraint") && (
         <div title={deviceName} className="constraint">
           <small>{tr("คอขวด · ขั้นตอนนานสุด|Bottleneck · longest step")}</small>
@@ -316,11 +313,11 @@ export function useMotion(
         <>
           {" "}
           <div className="good">
-            <small>{tr("ผ่าน|Pass")}</small>
+            <small>{output.vision ? tr("OK สะสม|Total OK") : tr("รอบปกติ|Normal cycles")}</small>
             <strong>{counts.pass}</strong>
           </div>
           <div className="reject">
-            <small>NG</small>
+            <small>{output.vision ? tr("NG สะสม|Total NG") : tr("รอบ NG|NG cycles")}</small>
             <strong>{counts.ng}</strong>
           </div>
           <button
@@ -536,6 +533,53 @@ export function useMotion(
     choose(id);
     return id;
   }
+  function reveal(id?: number) {
+    run(false);
+    if (id) choose(id);
+    hideTip();
+    flow(false);
+    expand(true);
+    requestAnimationFrame(() => {
+      const el = scroll.current;
+      const block = el?.querySelector<HTMLElement>(".block.chosen");
+      if (!el || !block) return;
+      block.scrollIntoView({ block: "nearest", inline: "nearest" });
+      el.scrollLeft = Math.max(0, block.offsetLeft - 36);
+      if (id) block.focus({preventScroll:true});
+    });
+  }
+  // Extend the hit area into empty space only. Never steal an adjacent block's drag handles.
+  function nearby(e: React.MouseEvent<HTMLDivElement>) {
+    const target = (e.target as HTMLElement).closest<HTMLElement>(".block");
+    if (target) return target;
+    const lane = e.currentTarget;
+    const x = e.clientX - lane.getBoundingClientRect().left;
+    let nearest: HTMLElement | undefined, gap = 9;
+    for (const node of Array.from(lane.querySelectorAll<HTMLElement>(".shortBlock"))) {
+      const distance = Math.max(node.offsetLeft - x, x - node.offsetLeft - node.offsetWidth);
+      if (distance < gap) {
+        gap = distance;
+        nearest = node;
+      }
+    }
+    return nearest;
+  }
+  const tip = useRef<HTMLOutputElement>(null);
+  useEffect(hideTip, [chart, zoom, playing, language]);
+  function hideTip() {
+    if (tip.current) tip.current.hidden = true;
+  }
+  function showBlockTip(e: React.PointerEvent<HTMLDivElement>) {
+    const el = tip.current;
+    const block = !e.buttons && nearby(e);
+    if (!el || !block || !block.classList.contains("shortBlock")) return hideTip();
+    const text = block.getAttribute("aria-label");
+    if (!el.hidden && el.textContent === text) return;
+    el.hidden = false;
+    el.textContent = text;
+    el.style.top = block.getBoundingClientRect().top - 35 + "px";
+    el.style.left = Math.max(4, Math.min(e.clientX - 24, window.innerWidth - el.offsetWidth - 4)) + "px";
+  }
   function quickActions(p: Part) {
     if (p.k === 5 || !rows.includes(p)) return null;
     const ops = [
@@ -554,15 +598,7 @@ export function useMotion(
               title={tr("เพิ่มท้ายแถวในแผนภูมิเวลา|Append to device timeline")}
               onClick={() => {
                 if (!append(p, op)) return;
-                flow(false);
-                expand(true);
-                requestAnimationFrame(() => {
-                  const el = scroll.current;
-                  const block = el?.querySelector<HTMLElement>(".block.chosen");
-                  if (!el || !block) return;
-                  block.scrollIntoView({ block: "nearest", inline: "nearest" });
-                  el.scrollLeft = Math.max(0, block.offsetLeft - 36);
-                });
+                reveal();
               }}
             >
               ＋ {tr(labels[op])}
@@ -722,14 +758,18 @@ export function useMotion(
   const drops = Array.from(chart.paths.values()).flatMap((f) =>
     (f.intervals ?? [[f.start, f.end]]).map(([start, end]) => ({ start, end })),
   );
-  const status = editing
+  const pending = sequence.find(row => row.state === "waiting");
+  const status = ended && pending
+    ? tr("สิ้นเวลาแล้ว ยังรอ|Timeline ended, waiting for") + " #" + pending.block.id + " " +
+      tr(labels[pending.block.op]) + " · " + pending.reason
+    : editing
     ? tr("ยืนยันหรือยกเลิก Mate ก่อนเล่น|Finish editing the mate to play")
     : active && drops.some((f) => time >= f.start && time < f.end)
       ? tr("ชิ้นงานกำลังตก|Workpiece falling")
       : active && drops.some((f) => time >= f.end)
         ? tr("ชิ้นงานถึงพื้นแล้ว|Workpiece landed")
         : tr(
-            "กด ＋ ข้างชื่ออุปกรณ์เพื่อเพิ่มคำสั่ง หรือคลิกบล็อกเพื่อแก้ไขและลากเพื่อย้ายเวลา|Use ＋ beside a device to add an action. Click a block to edit or drag to move.",
+            "กด ＋ หรือดับเบิลคลิกที่ว่างเพื่อเพิ่มคำสั่ง คลิกบล็อกเพื่อแก้ไข ลากเพื่อย้ายเวลา|Use ＋ or double-click empty space to add. Click a block to edit or drag to move.",
           );
   const panel = (
     <footer className="timing">
@@ -773,6 +813,10 @@ export function useMotion(
         <strong>
           {time.toFixed(2)} / {duration.toFixed(2)} s
         </strong>
+        {sequence.length > 0 && (!presenting || ended) && (
+          <SequenceList rows={sequence} parts={parts} tr={tr} name={name}
+            missed={chart.missed.length} ended={ended} choose={presenting ? undefined : reveal} />
+        )}
         <input
           type="range"
           aria-label={tr("เวลาเล่น|Playback position")}
@@ -1122,11 +1166,9 @@ export function useMotion(
                   {issue
                     ? tr(issue)
                     : current.waiting
-                      ? current.when
-                        ? tr("รอผลจาก Inspect|Awaiting Inspect") +
-                          " · " +
-                          current.when.toUpperCase()
-                        : tr("รอสัญญาณหรือลิงก์วน|Waiting or cyclic link")
+                      ? !ended && byCommand.get(current.id)?.state === "skipped"
+                        ? tr("ตามเงื่อนไข|Conditional")
+                        : byCommand.get(current.id)?.reason
                       : (current.end - current.begin).toFixed(3) + " s"}
                 </strong>
                 <button
@@ -1187,7 +1229,8 @@ export function useMotion(
               tr={tr}
             />
           ) : (
-            <div className="tracks" ref={scroll}>
+            <div className="tracks" ref={scroll} onScroll={hideTip}>
+              <output ref={tip} hidden className="dragHint" />
               <div style={{ width: 170 + span * zoom, position: "relative" }}>
                 <div className="track">
                   <b>{tr("อุปกรณ์|Device")}</b>
@@ -1232,14 +1275,20 @@ export function useMotion(
                     <div
                       className="lane"
                       style={{ backgroundSize: zoom + "px 100%" }}
+                      title={p.k === 5 ? undefined : tr("ดับเบิลคลิกที่ว่างเพื่อเพิ่มคำสั่ง|Double-click empty space to add an action")}
+                      onPointerMove={showBlockTip}
+                      onPointerLeave={hideTip}
+                      onPointerDown={hideTip}
                       onClick={(e) => {
-                        if (p.k !== 5)
-                          add(
-                            p,
-                            (e.clientX -
-                              e.currentTarget.getBoundingClientRect().left) /
-                              zoom,
-                          );
+                        const hit = nearby(e);
+                        if (hit) {
+                          run(false);
+                          choose(Number(hit.dataset.action));
+                        }
+                      }}
+                      onDoubleClick={(e) => {
+                        if (p.k !== 5 && !nearby(e))
+                          add(p, (e.clientX - e.currentTarget.getBoundingClientRect().left) / zoom);
                       }}
                     >
                       {signals
@@ -1274,6 +1323,15 @@ export function useMotion(
                       {blocks
                         .filter((b) => b.part === p.id)
                         .map((b, i) => {
+                          const short = !b.waiting && (b.end - b.begin) * zoom < 65;
+                          const detail = byCommand.get(b.id);
+                          const skipped = ended && detail?.state === "skipped";
+                          const caption = "#" + b.id + " " + tr(labels[b.op]) +
+                            (b.when ? " · " + b.when.toUpperCase() : "") +
+                            (b.source ? " · " + tr("ชิ้นงาน|Part") + " #" + b.source : "") + " · " +
+                            (b.waiting
+                              ? (!ended && detail?.state === "skipped" ? tr("ตามเงื่อนไข|Conditional") : detail?.reason)
+                              : (b.end - b.begin).toFixed(3) + " s");
                           const resize =
                             !b.waiting &&
                             ([
@@ -1288,9 +1346,10 @@ export function useMotion(
                           return (
                             <button
                               key={b.id + "-" + b.occurrence}
+                              aria-label={caption}
                               data-result={b.when}
                               data-action={b.id}
-                              title={
+                              title={b.waiting ? caption : short ? "" :
                                 "#" +
                                 b.id +
                                 " " +
@@ -1325,6 +1384,8 @@ export function useMotion(
                                 "block " +
                                 (longest?.id === b.id ? "bottleneck " : "") +
                                 (b.id === selected ? "chosen " : "") +
+                                (short ? "shortBlock " : "") +
+                                (skipped ? "skipped " : "") +
                                 (b.waiting ? "waiting" : "")
                               }
                               style={{
@@ -1415,7 +1476,7 @@ export function useMotion(
                                 : "#" +
                                   b.id +
                                   " " +
-                                  (b.waiting ? "…" : tr(labels[b.op]))}
+                                  (skipped ? tr("ข้าม|Skip") : b.waiting ? "…" : tr(labels[b.op]))}
                             </button>
                           );
                         })}

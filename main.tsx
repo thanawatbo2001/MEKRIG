@@ -1293,15 +1293,24 @@ function App({ sample }: { sample?: Part[] }) {
       : title;
     if (fileName === undefined || (as && !fileName)) return;
     try {
+      fail("");
       const blob = projectBlob(history[cursor], fileName, tr);
       if (!blob) return;
       if (as) {
         setSaving(true);
-        const result = await saveJsonAs(blob, fileName);
-        if (result === "cancelled") return;
-        if (result === "saved") {
-          recovery.exported();
-          return;
+        try {
+          const result = await saveJsonAs(blob, fileName);
+          if (result === "cancelled") return;
+          if (result === "saved") {
+            recovery.exported();
+            return;
+          }
+        } catch {
+          // A download may land in a different folder. Ask before exporting CAD there.
+          if (!window.confirm(
+            tr("บันทึกโดยตรงไม่สำเร็จ ต้องการดาวน์โหลดสำเนาผ่านเบราว์เซอร์แทนไหม?|Direct save failed. Download a copy through your browser instead?") +
+            "\n" + fileName + ".json"
+          )) return;
         }
       }
       downloadJson(blob, fileName || brand);
@@ -1353,11 +1362,18 @@ function App({ sample }: { sample?: Part[] }) {
     if (assembly.startSelected(movable, reference)) select(movable?.id ?? id);
   }
   useEffect(() => {
-    if (!engineering || busy || saving || assembly.panel) return;
+    if (!engineering || busy || saving) return;
     function editKey(e: KeyboardEvent) {
       if (e.defaultPrevented || e.isComposing || e.altKey ||
         document.querySelector("dialog[open],.veil,.commandBar .commands,[popover]:popover-open") ||
         (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=textbox]"))) return;
+      if (assembly.panel) {
+        if (e.key === "Escape" && !e.repeat && !document.querySelector(".partMenu")) {
+          e.preventDefault();
+          assembly.close();
+        }
+        return;
+      }
       const ctrl = e.ctrlKey || e.metaKey;
       const key = (e.code || e.key).replace(/^Key/, "").toLowerCase();
       const del = !ctrl && !e.shiftKey && e.key === "Delete";
@@ -1658,7 +1674,7 @@ function App({ sample }: { sample?: Part[] }) {
                 <>
                   <button onClick={() => newTab("?new")}>
                     <FilePlus2 />
-                    {tr("ใหม่|New")}
+                    {tr("ใหม่ (เปิดแท็บใหม่)|New (opens in a new tab)")}
                   </button>
                   <button onClick={openProject}>
                     <FolderOpen />
@@ -1844,7 +1860,7 @@ function App({ sample }: { sample?: Part[] }) {
                     }}
                   >
                     <Boxes />
-                    Feature Manager
+                    {tr("โครงสร้าง|Structure")}
                   </button>
                   {layout.reset}
                 </>,
@@ -1969,7 +1985,7 @@ function App({ sample }: { sample?: Part[] }) {
             <div className="mt-3" />
             <Library tr={tr} add={add} />
           </PartBrowser>,
-          showTree ? "Feature Manager" : undefined,
+          showTree ? tr("โครงสร้าง|Structure") : undefined,
         )}
         <section {...context.viewport}>
           {motion.safety.panel}

@@ -46,7 +46,7 @@ try {
   assert.equal(two.begin, one.end);
   assert(Math.abs(two.capture - 0.56) < 1e-8);
   assert(Math.abs(multi.duration - 2.64) < 1e-8);
-  assert.deepEqual(tally(multi.reports, true), { pass: 1, ng: 0 });
+  assert.deepEqual(tally(multi.reports), { pass: 1, ng: 0 });
   const mixed = compile(repeat, {}, {}, { [two.key]: "ng" });
   const group = byWorkpiece(mixed.reports).get(item.id);
   assert.deepEqual(
@@ -54,7 +54,7 @@ try {
     [false, true],
   );
   assert.equal(group.ng, true);
-  assert.deepEqual(tally(mixed.reports, true), { pass: 0, ng: 1 });
+  assert.deepEqual(tally(mixed.reports), { pass: 0, ng: 1 });
   delete actions[1].processingMs;
   assert(Math.abs(compile(repeat).duration - 2.88) < 1e-8);
   const ng = compile(parts, { [cam.id]: "ng" });
