@@ -404,6 +404,9 @@ export function useMotion(
     let start = performance.now(),
       frame = 0;
     let completed = 0;
+    // Captures and overrides latched during playback belong to one pass.
+    // Its duration and yield may differ from the next pass, even after a seek.
+    const transientCycle = Object.keys(latched).length > 0 || Object.keys(manual).length > 0;
     function tick(now: number) {
       const t = time + ((now - start) * speed) / 1000;
       if (safety.guard(t)) {
@@ -411,7 +414,7 @@ export function useMotion(
         return;
       }
       if (duration <= 0) return;
-      const cycles = loop
+      const cycles = loop && !transientCycle
         ? Math.floor(t / duration)
         : Math.min(1, Math.floor(t / duration));
       if (cycles > completed) {
@@ -423,17 +426,14 @@ export function useMotion(
             pass: c.pass + amount * perCycle.pass,
             ng: c.ng + amount * perCycle.ng,
           }));
-          if (
-            loop &&
-            (Object.keys(latched).length || Object.keys(manual).length)
-          ) {
-            clearHistory();
-            if (Object.keys(manual).length && !compile(parts).duration) {
-              run(false);
-              seek(0);
-              return;
-            }
-          }
+        }
+        if (loop && transientCycle) {
+          // A partial pass does not count, but must still release its results.
+          // Clearing the history rebuilds the chart and restarts this effect.
+          clearHistory();
+          seek(0);
+          if (Object.keys(manual).length && !compile(parts).duration) run(false);
+          return;
         }
       }
       if (t >= duration && !loop) {
