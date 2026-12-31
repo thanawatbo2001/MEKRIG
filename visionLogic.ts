@@ -207,6 +207,20 @@ export function result(shot: Shot | undefined, mode: Override) {
     : mode === "ok";
 }
 
+// Only captured observations belong to a part at this instant. Never route
+// using an unfinished exposure or a future result when scrubbing the timeline.
+// As in tally(), a single NG anywhere in the cycle rejects the workpiece.
+export function itemInspection(reports: Report[], item: number, time: number) {
+  let deciding: Report | undefined;
+  for (const r of reports) {
+    if (r.capture > time || (r.source ?? r.shot?.item) !== item) continue;
+    if (r.end > time) return { state: "processing" as const };
+    if (!deciding?.ng) deciding = r;
+  }
+  if (!deciding) return { state: "unchecked" as const };
+  return { state: deciding.ng ? "ng" as const : "ok" as const, report: deciding };
+}
+
 export function byWorkpiece(reports: Report[]) {
   const groups = new Map<number, { ng: boolean; shots: Report[] }>();
   for (const r of reports) {

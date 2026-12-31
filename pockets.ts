@@ -129,11 +129,15 @@ export function planPockets(
     const item = b.item!;
     const source = current.get(item);
     const table = tables.get(b.table!);
-    if (!tracked.has(item)) continue;
     const block = (reason: string) => {
       b.waiting = true;
       b.pocketIssue = reason;
     };
+    if (b.indexSource && (source?.table !== b.indexSource || source.from > b.begin + eps)) {
+      block("ไม่พบชิ้นงานบนจานที่เลือก|Workpiece not on selected table");
+      continue;
+    }
+    if (!tracked.has(item)) continue;
     if ((busy.get(item) ?? 0) > b.begin + eps) {
       block("ชิ้นงานกำลังถูกย้าย|Workpiece already in transfer");
       continue;

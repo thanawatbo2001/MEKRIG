@@ -1591,8 +1591,14 @@ label:has(> .specWarning) { flex-wrap: wrap; }
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.indexContents :is(th,td):last-child {
+.indexContents :is(th,td):nth-child(3) {
   text-align: left;
   width: 48%;
 }
+.indexContents :is(th,td):nth-child(3):not(:last-child) { width: 38%; }
+.indexContents [data-verdict="ok"] { color: #107451; font-weight: bold; }
+.indexContents [data-verdict="ng"] { color: #bf2443; font-weight: bold; }
 .indexContents strong { color: var(--blue, #1355ad); }
+
+[data-theme="dark"] .indexContents [data-verdict="ok"] { color: #54edbe; }
+[data-theme="dark"] .indexContents [data-verdict="ng"] { color: #ff8695; }

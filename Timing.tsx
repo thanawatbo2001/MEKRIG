@@ -493,6 +493,7 @@ export function useMotion(
         (p.k >= 8 && p.k <= 14),
     ),
     current = blocks.find((b) => b.id === selected),
+    afterIndex = current?.op === "Transfer" && roots.some(b => b.id === current.after && b.op === "Index"),
     device = parts.find((a) => a.id === current?.part),
     issue = current?.op === "Transfer" && transferIssue(parts, current);
   function update(id: number, actions: Action[]) {
@@ -734,6 +735,8 @@ export function useMotion(
           data.after !== a.after &&
           !roots.some((b) => b.id === data.after && b.op === "Inspect")
         )
+          delete next.when;
+        if (next.op !== "Transfer" && roots.some(b => b.id === next.after && b.op === "Index"))
           delete next.when;
         if (next.op !== "Inspect") {
           delete next.trigger;
@@ -1125,16 +1128,16 @@ export function useMotion(
                     </select>
                   </label>
                 )}
-                {(current.when ||
+                {(afterIndex || current.when ||
                   roots.some(
                     (b) => b.id === current.after && b.op === "Inspect",
                   )) && (
                   <label>
-                    {tr("ผลตรวจ|Result")}
+                    {afterIndex ? tr("ผลของชิ้นนี้|Part result") : tr("ผลตรวจ|Result")}
                     <select
                       aria-label="Inspection result"
                       value={current.when ?? ""}
-                      title={tr(
+                      title={afterIndex ? tr("ดูผลเมื่อหมุนจบรวมเวลาหน่วง ถ้ามี NG แม้ครั้งเดียวให้คัดออก|Check at index end plus delay. Any NG rejects this part.") : tr(
                         "ทำครั้งเดียวเมื่อได้ผลที่เลือกครั้งแรกในรอบ|Run once on the first matching result per cycle",
                       )}
                       onChange={(e) =>
@@ -1148,7 +1151,7 @@ export function useMotion(
                         })
                       }
                     >
-                      <option value="">{tr("ทุกผล|Any")}</option>
+                      <option value="">{afterIndex ? tr("ไม่เช็กผล|Ignore") : tr("ทุกผล|Any")}</option>
                       <option value="ok">OK</option>
                       <option value="ng">NG</option>
                     </select>

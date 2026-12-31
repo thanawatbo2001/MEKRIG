@@ -1,3 +1,4 @@
+import { itemInspection, type Report } from "./visionLogic";
 import type { Part } from "./model";
 import { pocketRows, type Visit } from "./pockets";
 
@@ -6,6 +7,7 @@ export function IndexContents({
   phase,
   parts,
   visits,
+  reports,
   time,
   tr,
 }: {
@@ -13,6 +15,7 @@ export function IndexContents({
   phase: number;
   parts: Part[];
   visits: Visit[];
+  reports: Report[];
   time: number;
   tr: (text: string) => string;
 }) {
@@ -45,11 +48,22 @@ export function IndexContents({
               <th>{tr("สถานี|Station")}</th>
               <th>{tr("เบ้า|Pocket")}</th>
               <th>{tr("ชิ้นงาน|Workpiece")}</th>
+              {!!reports.length && <th>{tr("ผล|Result")}</th>}
             </tr>
           </thead>
           <tbody>
             {rows.map(({ station, pocket, items }) => {
               const text = items.map(label).join(", ");
+              const check =
+                reports.length && items.length === 1
+                  ? itemInspection(reports, items[0], time)
+                  : undefined;
+              const result =
+                check?.state === "processing"
+                  ? tr("กำลังตรวจ|Processing")
+                  : check?.state === "unchecked"
+                    ? tr("ยังไม่ตรวจ|Unchecked")
+                    : check?.state.toUpperCase();
               return (
                 <tr key={pocket} data-pocket={pocket}>
                   <td>{station ?? "—"}</td>
@@ -57,6 +71,21 @@ export function IndexContents({
                   <td title={text}>
                     {items.length ? <strong>{text}</strong> : tr("ว่าง|Empty")}
                   </td>
+                  {!!reports.length && (
+                    <td
+                      data-verdict={check?.state}
+                      title={result}
+                      aria-label={result}
+                    >
+                      {check?.report
+                        ? result
+                        : check?.state === "processing"
+                          ? "…"
+                          : items.length
+                            ? "—"
+                            : ""}
+                    </td>
+                  )}
                 </tr>
               );
             })}

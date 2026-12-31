@@ -2266,6 +2266,7 @@ function App({ sample }: { sample?: Part[] }) {
                           parts={parts}
                           phase={motion.scene.find(a => a.id === p.id)?.d.angle ?? p.d.angle}
                           visits={motion.visits}
+                          reports={motion.reports}
                           time={motion.time}
                           tr={tr}
                         />

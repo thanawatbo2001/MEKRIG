@@ -56,6 +56,101 @@ try {
     };
     return [table, ...parts, robot, tray, feed];
   };
+  const { itemInspection, tally } = await dev.ssrLoadModule("/visionLogic.ts");
+  for (const clockwise of [true, false]) {
+    const scene = cell(clockwise);
+    const camera = make(16, 9, clockwise ? 108 : -108, 352.5, 0);
+    const bin = make(15, 10, 175, 0, 160);
+    bin.d = { length: 106, width: 100, height: 16, wall: 35 };
+    bin.name = "NG";
+    scene[6].name = "OK";
+    scene[2].d.height = 55; // B fails focus while A and C pass.
+    camera.motion = {
+      actions: [2, 4, 6].map((after, i) => ({
+        id: 11 + i,
+        op: "Inspect",
+        after,
+        start: 0,
+        value: 1,
+      })),
+    };
+    scene.push(camera, bin);
+    const actions = scene[5].motion.actions;
+    actions.pop();
+    actions.push(
+      { ...pick(8, 3, 1, 7), after: 6, when: "ok" },
+      { ...pick(9, 3, 1, 10), after: 6, when: "ng" },
+    );
+    const file = projectBlob(
+      {
+        parts: scene,
+        hidden: new Set(),
+        covers: new Set(),
+        opacity: new Map(),
+      },
+      "MEKRIG · Vision ST2 → Sort ST3",
+    );
+    if (clockwise && process.env.VISION_POCKET_FILE)
+      await writeFile(process.env.VISION_POCKET_FILE, await file.text());
+    const { parts } = await readProject(file);
+    const chart = compile(parts);
+    const { reports } = chart;
+    assert.deepEqual(
+      reports.map((r) => [r.shot?.item, r.ng]),
+      [
+        [2, false],
+        [3, true],
+        [4, false],
+      ],
+    );
+    assert.deepEqual(tally(reports), { pass: 2, ng: 1 });
+    assert.deepEqual(reports[1].next, [9]);
+    assert.equal(itemInspection(reports, 3, 5.5).state, "ng");
+    assert.equal(itemInspection(reports, 3, 3.2).state, "processing");
+    assert.equal(itemInspection(reports, 3, 3).state, "unchecked");
+    assert.equal(itemInspection(reports, 5, 5.5).state, "unchecked");
+    assert.equal(
+      itemInspection([...reports, { ...reports[2], source: 3 }], 3, 5.5).state,
+      "ng",
+    );
+    const states = (chart) =>
+      sequenceStatus(parts, chart, (s) => s.split("|")[1])
+        .filter((r) => [8, 9].includes(r.block.id))
+        .map((r) => r.state);
+    assert.deepEqual(states(chart), ["skipped", "scheduled"]);
+    const destination = (chart) => {
+      const frame = sample(
+        parts,
+        chart.blocks,
+        chart.duration,
+        chart.paths,
+        false,
+        chart.reports,
+      );
+      return Math.round(worldOf(frame, frame[2]).elements[12]);
+    };
+    assert.equal(destination(chart), 175);
+    const pass = compile(parts, { 9: "ok" });
+    assert.deepEqual(states(pass), ["scheduled", "skipped"]);
+    assert.equal(destination(pass), 250);
+    const other = make(4, 20, 800);
+    other.motion = { actions: [turn(21, 4)] };
+    actions.at(-1).after = 21;
+    assert.match(
+      compile([...scene, other]).blocks.find((b) => b.id === 9).pocketIssue,
+      /not on selected table/,
+    );
+    actions.at(-1).after = 6;
+    camera.motion.reject = 7;
+    assert.equal(compile(scene).reports[1].tray, undefined);
+    camera.motion.actions[1].processingMs = 3000;
+    assert.deepEqual(states(compile(scene)), ["waiting", "waiting"]);
+    camera.motion.actions.splice(1, 1);
+    assert.deepEqual(states(compile(scene)), ["waiting", "waiting"]);
+  }
+  console.log(
+    "PASS ST2 vision → ST3 sort, CW/CCW, rewind, missing/unfinished inspection, overrides and tray priority",
+  );
   for (const clockwise of [true, false]) {
     const scene = cell(clockwise);
     const file = projectBlob(

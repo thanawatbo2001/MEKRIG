@@ -22,6 +22,7 @@ import {
   isVisionLight,
   isTarget,
   photograph,
+  itemInspection,
   result,
   validCamera,
   type Report,
@@ -76,6 +77,8 @@ export type Block = Action & {
   missedTrigger?: boolean;
   pocket?: number;
   pocketIssue?: string;
+  indexSource?: number;
+  indexVerdict?: ReturnType<typeof itemInspection>["state"];
 };
 export const ops = [
   "Wait",
@@ -985,6 +988,10 @@ export function compile(
     list = parts.flatMap((p) =>
       (p.motion?.actions ?? []).map((a) => ({ ...a, part: p.id })),
     );
+  const indexes = new Map(list.filter(a => a.op === "Index").map(a => [a.id, a.part]));
+  const sortRoutes = new Set(list
+    .filter(a => a.op === "Transfer" && a.when && indexes.has(a.after))
+    .map(a => indexes.get(a.after) + "/" + a.item));
   const ids = new Set(list.map((a) => a.id));
   if (ids.size !== list.length || list.length > 5000) throw Error();
   for (const p of parts) {
@@ -1141,24 +1148,31 @@ export function compile(
             (a.op === "Transfer" && !!transferIssue(parts, a));
           // One block runs once, after the first matching completed shot.
           // A transfer can only consume a result for its configured workpiece.
+          const indexSource = a.op === "Transfer" && a.when ? indexes.get(a.after) : undefined;
           const resultReport =
-            a.when &&
+            a.when && !indexSource ?
             reports.find(
               (r) =>
                 r.action === a.after &&
                 r.ng === (a.when === "ng") &&
                 (a.op !== "Transfer" || a.item === (r.source ?? r.shot?.item)),
-            );
+            ) : undefined;
           const after = invalid
             ? undefined
-            : a.when
+            : a.when && !indexSource
               ? resultReport?.end
               : a.after < 0
                 ? edges.get(-a.after)
                 : a.after
                   ? prev.find((b) => b.id === a.after && !b.waiting)?.end
                   : 0;
-          const base = (after ?? Infinity) + a.start;
+          // Transfer after Index samples the selected item's history when
+          // the index + delay fires. Both branches see the same snapshot.
+          const requested = (after ?? Infinity) + a.start;
+          const inspection = indexSource && Number.isFinite(requested)
+            ? itemInspection(reports, a.item!, requested)
+            : undefined;
+          const base = inspection && inspection.state !== a.when ? Infinity : requested;
           const times =
             a.op === "Inspect"
               ? pulses(a, p, parts, prev, signals, manual, base)
@@ -1175,7 +1189,10 @@ export function compile(
                     edge: undefined,
                   },
                 ]
-          ).map((x) => ({ ...a, ...x, resultKey: resultReport?.key }));
+          ).map((x) => ({
+            ...a, ...x, indexSource, indexVerdict: inspection?.state,
+            resultKey: inspection?.report?.key ?? resultReport?.key,
+          }));
         })
         .sort((a, b) => a.time - b.time || a.id - b.id);
       const skipped = new Map<number, Block>();
@@ -1256,6 +1273,11 @@ export function compile(
       const key = shotKey(c.id, b.id, b.occurrence);
       const mode = latched[key] ?? overrides[c.id] ?? "auto";
       const next = routes.get(key) ?? [];
+      const target = b.source ?? shot?.item;
+      const sortOnTable = sortRoutes.size > 0 && target !== undefined && visits.some(v =>
+        v.item === target && v.from <= capture && capture < v.until &&
+        sortRoutes.has(v.table + "/" + target)
+      );
       reports.push({
         key,
         action: b.id,
@@ -1270,7 +1292,7 @@ export function compile(
         shot,
         ng: !result(shot, mode),
         // A programmed pick owns the move. Do not also teleport to the NG tray.
-        tray: next.some((n) => n.op === "Transfer")
+        tray: sortOnTable || next.some((n) => n.op === "Transfer")
           ? undefined
           : c.motion?.reject,
       });

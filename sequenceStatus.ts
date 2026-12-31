@@ -69,7 +69,18 @@ export function sequenceStatus(
             ]
               .join(" ")
               .trim();
-    } else if (b.when) {
+    } else if (b.indexVerdict) {
+      const item = tr("ชิ้นงาน|Part") + " #" + b.item;
+      if (b.indexVerdict === "processing" || b.indexVerdict === "unchecked") {
+        row.reason = item + " · " + (b.indexVerdict === "processing"
+          ? tr("ยังประมวลผลอยู่ เพิ่มเวลาหน่วง|Processing, increase delay")
+          : tr("ยังไม่ได้ตรวจเมื่อถึงเวลาหยิบ|Not inspected at pick request"));
+      } else {
+        row.state = "skipped";
+        row.reason = item + " → " + b.indexVerdict.toUpperCase() + " · " +
+          tr("ต้องการ|Requires") + " " + b.when!.toUpperCase();
+      }
+    } else if (b.when && !b.indexSource) {
       const results = chart.reports.filter(
         (r) =>
           r.action === b.after &&
