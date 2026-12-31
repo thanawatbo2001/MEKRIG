@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import * as T from "three";
 import { Model, WorkpieceMaterial, type Part } from "./model";
+import { hasFeederPayload } from "./feed";
 import { worldOf } from "./motion";
 import {
   opticalCamera,
@@ -42,12 +43,7 @@ function PhysicalPart({ part, scene }: { part: Part; scene: Part[] }) {
   if (p.k === 8 || p.k === 9)
     p = {
       ...p,
-      loaded: scene.some(
-        (x) =>
-          x.batch !== undefined &&
-          (x.parent === p.id ||
-            scene.find((b) => b.id === x.parent)?.feed?.rail === p.id),
-      ),
+      loaded: hasFeederPayload(scene, p),
     };
   return <Model p={p} optical />;
 }

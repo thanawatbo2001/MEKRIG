@@ -39,7 +39,7 @@ import {
 } from "./Vision";
 import { CatalogManager, SheetLink } from "./CatalogManager";
 import { byCategory, isRobot, withPreset, type Preset } from "./catalog";
-import { feedDistance } from "./feed";
+import { feedDistance, hasFeederPayload } from "./feed";
 import { ParameterHints } from "./ParameterHints";
 import {
   fields,
@@ -62,6 +62,7 @@ import {
 import { PartMenu, usePartMenu } from "./PartMenu";
 import { Config } from "./Config";
 import { sorter } from "./sorter";
+import { indexCell, indexCellTitle } from "./indexCell";
 import { batchParts, feederDemo, cellDemo } from "./model";
 import { Diagnostics, Library } from "./Workspace";
 import { PartBrowser } from "./PartBrowser";
@@ -237,6 +238,7 @@ function Camera({
 }) {
   const camera = useThree((s) => s.camera),
     orbit = useRef<any>(null);
+  const size = useThree((s) => s.size);
   useViewportKeys(tools, orbit);
   useEffect(() => {
     camera.position.set(...views[view[0]]);
@@ -250,9 +252,16 @@ function Camera({
       camera.position.set(-790, 850, 1470);
       orbit.current.target.set(-150,350,0);
     }
+    if (indexCellExample && view[0] === 0) {
+      // Reserve the left of the viewport for the live camera panel.
+      const width = Math.max(220, size.width - 266);
+      const scale = Math.max(1, (1.07 * size.height) / width);
+      const x = -65 - (185 * scale * 790) / Math.max(size.height, 320);
+      orbit.current.target.set(x, 130, 0);
+      camera.position.set(355, 990, 1290).multiplyScalar(scale).add(orbit.current.target);
+    }
     orbit.current.update();
   }, [view, camera]);
-  const size = useThree((s) => s.size);
   useEffect(() => {
     if (!presenting) return;
     const frame = requestAnimationFrame(() => tools.fit.current());
@@ -355,6 +364,7 @@ const visionDemo =
   stepExample ||
   triggerExample ||
   new URLSearchParams(location.search).get("demo") === "vision";
+const indexCellExample = new URLSearchParams(location.search).get("demo") === "index-vision";
 const sorterExample = new URLSearchParams(location.search).get("demo")==="sorter";
 const blankProject = location.search === "?new";
 const demo = new URLSearchParams(location.search).get("demo") === "transfer";
@@ -407,7 +417,7 @@ function App({ sample }: { sample?: Part[] }) {
     null,
   );
   const [showTree, setShowTree] = useState(
-    coverDemo || lightExample || mountExample,
+    indexCellExample || coverDemo || lightExample || mountExample,
   );
   const [footprint, measure] = useState(false);
   const offline = useOfflineApp();
@@ -577,7 +587,7 @@ function App({ sample }: { sample?: Part[] }) {
         ? "Vision · Illumination"
         : "Vision · Mounts";
   const [title, setTitle] = useState(
-      sorterExample ? "Delta · Bottom Vision" : blankProject
+      indexCellExample ? indexCellTitle : sorterExample ? "Delta · Bottom Vision" : blankProject
         ? "Untitled"
         : lightExample || mountExample
           ? mountExample
@@ -1230,13 +1240,7 @@ function App({ sample }: { sample?: Part[] }) {
                 a.k === 8 || a.k === 9
                   ? {
                       ...a,
-                      loaded: parts.some(
-                        (x) =>
-                          x.batch !== undefined &&
-                          (x.parent === a.id ||
-                            parts.find((b) => b.id === x.parent)?.feed?.rail ===
-                              a.id),
-                      ),
+                      loaded: hasFeederPayload(parts, a),
                     }
                   : a
               }
@@ -1708,6 +1712,7 @@ function App({ sample }: { sample?: Part[] }) {
                   <h3>{tr("ตัวอย่าง|Examples")}</h3>
                   {[
                     ["belt", "Conveyor"],
+                    ["index-vision", tr("จานหมุน · ตรวจและคัดแยก OK / NG|Index table · Vision sorting")],
                     ["vision", tr("กล้องตรวจสอบ · OK / NG|Vision · OK / NG")],
                     [
                       "vision-materials",
@@ -2745,6 +2750,7 @@ async function startStepExample() {
   }
 }
 if (stepExample || cadExample) void startStepExample();
+else if (indexCellExample) root.render(<App sample={indexCell()} />);
 else if (sorterExample) root.render(<App sample={sorter()} />);
 else if (sortingExample) root.render(<App sample={sortingInspection()} />);
 else if (multiExample) root.render(<App sample={multiInspection()} />);

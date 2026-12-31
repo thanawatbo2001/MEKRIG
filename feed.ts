@@ -1,6 +1,19 @@
 import type { Part, Vec } from "./model";
 import type { Block } from "./motion";
 import * as T from "three";
+// Decorative samples are for standalone feeders only. A destination rail
+// starts empty and must show only the workpieces actually delivered to it.
+export function hasFeederPayload(parts: Part[], feeder: Part) {
+  return parts.some((p) =>
+    (p.batch !== undefined &&
+      (p.parent === feeder.id ||
+        parts.find((host) => host.id === p.parent)?.feed?.rail === feeder.id)) ||
+    (feeder.k === 9 && p.motion?.actions?.some(
+      (a) => a.op === "Transfer" && a.table === feeder.id,
+    )),
+  );
+}
+
 export function feedSpeeds(d: Part["d"], f: Part["feed"] = {}) {
   const throughput = ((f.rate ?? 180) * (f.pitch ?? 36)) / 60;
   const vibration = (f.hz ?? 50) * (f.amp ?? 1) * 2;

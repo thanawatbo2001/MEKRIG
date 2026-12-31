@@ -505,7 +505,11 @@ export function VisionHUD({
           const dest =
             action?.op === "Transfer" &&
             parts.find((p) => p.id === action.table);
+          const afterIndex = dest && parts.some((p) =>
+            p.k === 4 && p.motion?.actions?.some((a) =>
+              a.id === action.after && a.op === "Index"));
           return (
+            (afterIndex ? tr("หลังหมุนจาน · |After index · ") : "") +
             "#" +
             id +
             (device ? " " + name(device) : "") +
@@ -607,7 +611,7 @@ export function VisionHUD({
           {routes.length > 0 && (
             <div className="visionRoute" data-ng={latest?.ng}>
               <strong>
-                {latest?.ng ? "NG" : "OK"} · {tr("สั่งงาน|Output")}{" "}
+                {latest?.ng ? "NG" : "OK"} · {tr("ผลพร้อม|Result ready")}{" "}
                 {latest!.end.toFixed(3)} s
               </strong>
               {routes.map((route) => (
