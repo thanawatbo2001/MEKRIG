@@ -1629,7 +1629,7 @@ label:has(> .specWarning) { flex-wrap: wrap; }
 }
 .blockedSort button { margin: 4px 0 0 5px; }
 .kpi .resetCounts { font-size: 12px; white-space: nowrap; padding-inline: 7px; }
-.sequenceButton span { color: inherit; }
+.timing button.sequenceButton > span { color: inherit; }
 #sequenceList b { font-size: 14px; }
 .blockedSort > div { display: flex; align-items: center; flex-wrap: wrap; }
 .blockedSort button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

@@ -178,6 +178,7 @@ export function useMotion(
   editing = false,
   presenting = false,
   utility: UtilityOptions,
+  onCommand: (partId: number, inspectionId: number) => void,
   hiddenKpis: readonly Metric[] = [],
 ) {
   const [graph, flow] = useState(false);
@@ -543,9 +544,15 @@ export function useMotion(
     choose(id);
     return id;
   }
+  function selectCommand(id: number) {
+    choose(id);
+    const block = byCommand.get(id)?.block;
+    if (block && !editing && !presenting)
+      onCommand(block.part, block.op === "Inspect" ? block.id : 0);
+  }
   function reveal(id?: number) {
     run(false);
-    if (id) choose(id);
+    if (id) selectCommand(id);
     hideTip();
     flow(false);
     expand(true);
@@ -1236,7 +1243,7 @@ export function useMotion(
               )}
               parts={scene ?? parts}
               name={name}
-              choose={choose}
+              choose={selectCommand}
               selected={selected}
               change={change}
               time={time}
@@ -1297,7 +1304,7 @@ export function useMotion(
                         const hit = nearby(e);
                         if (hit) {
                           run(false);
-                          choose(Number(hit.dataset.action));
+                          selectCommand(Number(hit.dataset.action));
                         }
                       }}
                       onDoubleClick={(e) => {
@@ -1425,7 +1432,7 @@ export function useMotion(
                               }}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                choose(b.id);
+                                selectCommand(b.id);
                               }}
                               onPointerDown={(e) => {
                                 run(false);

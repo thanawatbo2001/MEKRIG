@@ -74,7 +74,7 @@ export function sequenceStatus(
       const item = label + " (#" + b.item + ")";
       if (b.indexVerdict === "processing" || b.indexVerdict === "unchecked") {
         row.reason = item + " · " + (b.indexVerdict === "processing"
-          ? tr("ยังประมวลผลไม่เสร็จเมื่อถึงเวลาหยิบ ลองเพิ่มเวลาหน่วง|Still processing at pick request. Try a longer delay.")
+          ? tr("ยังประมวลผลไม่เสร็จเมื่อถึงเวลาหยิบ ลองเพิ่มเวลาหน่วงก่อนหยิบ|Still processing at pick request. Increase the delay before pickup.")
           : tr("ยังไม่มีผลตรวจเมื่อถึงเวลาหยิบ|Not inspected at pick request"));
       } else {
         row.state = "skipped";

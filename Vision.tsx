@@ -188,14 +188,20 @@ export function FieldOfView({
   );
 }
 export function VisionSettings({
+  selected,
+  select,
   p,
   parts,
   tr,
   name,
   patch,
-}: { p: Part; patch: (v: Partial<Part>) => void } & Info) {
+}: {
+  p: Part;
+  patch: (v: Partial<Part>) => void;
+  selected: number;
+  select: (id: number) => void;
+} & Info) {
   const { lens, ...d } = p.d;
-  const [selected, select] = useState(0);
   const actions = p.motion?.actions ?? [],
     inspections = actions.filter((a) => a.op === "Inspect"),
     action = inspections.find((a) => a.id === selected) ?? inspections[0];

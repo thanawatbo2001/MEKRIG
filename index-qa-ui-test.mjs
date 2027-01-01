@@ -57,6 +57,9 @@ try {
     "PASS pause, 6.25 s, Escape, drag, limits and no cumulative credit for scrubbing",
   );
   for (const late of [false, true]) {
+    await page.setViewportSize(
+      late ? { width: 1366, height: 768 } : { width: 1920, height: 1080 },
+    );
     const file = structuredClone(sample);
     const actions = file.parts.flatMap((p) => p.motion?.actions ?? []);
     if (late) actions.find((a) => a.id === 12).processingMs = 3000;
@@ -82,11 +85,26 @@ try {
     );
     assert.equal(await l(".sortProgress").innerText(), "ตรวจแล้ว 3 · คัดแล้ว 0");
     if (!late) assert.equal(await clock.innerText(), "5.50 / 5.50 s");
+    for (const theme of ["light", "dark"]) {
+      await l(".appearance select").selectOption(theme);
+      assert.equal(await l("html").getAttribute("data-theme"), theme);
+      const colors = await l(".sequenceButton").evaluate((button) => [
+        getComputedStyle(button).backgroundColor,
+        ...Array.from(button.children, (el) => getComputedStyle(el).color),
+      ]);
+      assert.deepEqual(colors, [
+        "rgb(255, 228, 172)",
+        "rgb(112, 57, 0)",
+        "rgb(112, 57, 0)",
+      ]);
+    }
     await l(".sequenceButton").click();
     const warning = await l(".blockedSort").innerText();
     assert.match(
       warning,
-      late ? /Part B.*ยังประมวลผล/ : /#9 รอ Part D \(#5\).*ยังไม่มีผลตรวจ/,
+      late
+        ? /Part B.*ยังประมวลผล.*หน่วงก่อนหยิบ/
+        : /#9 รอ Part D \(#5\).*ยังไม่มีผลตรวจ/,
     );
     if (!late && process.env.QA_SHOT) {
       await page.mouse.move(0, 0);
@@ -95,6 +113,21 @@ try {
     assert.equal(await l(".blockedSort button").count(), late ? 1 : 3);
     await l(".blockedSort").getByText("#12 · Part B", { exact: true }).click();
     await l('.block.chosen[data-action="12"]').first().waitFor();
+    const trigger = l(".visionSettings .triggerEditor");
+    assert.equal(await trigger.locator("legend").innerText(), "Trigger #12");
+    const processing = trigger.locator("input").first();
+    assert.equal(await processing.inputValue(), late ? "3000" : "");
+    await page.waitForFunction(() => {
+      const input = document.querySelector(
+        ".visionSettings .triggerEditor input",
+      );
+      const { x, y, width, height } = input.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2) === input;
+    });
+    if (late && process.env.DEVICE_SHOT)
+      await page.screenshot({ path: process.env.DEVICE_SHOT });
+    await l('.block[data-action="11"]').first().click();
+    assert.equal(await trigger.locator("legend").innerText(), "Trigger #11");
     await l(".resetCounts").click();
     assert.deepEqual(
       await l(".kpi :is(.good,.reject,.sorted) strong").allTextContents(),

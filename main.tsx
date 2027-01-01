@@ -779,6 +779,18 @@ function App({ sample }: { sample?: Part[] }) {
   const theme = useTheme(tr);
   const assembly = useAssembly(parts, p, refs.current, save, tr, name, fail);
   const presentation = usePresentation(tr, fail);
+  const [inspectionId, setInspectionId] = useState(0);
+  function selectCommandDevice(partId: number, inspection: number) {
+    pick(partId, false);
+    setInspectionId(inspection);
+    if (layout.folded("properties")) layout.side("properties");
+    if (inspection) {
+      requestAnimationFrame(() => {
+        document.querySelector(".visionSettings .triggerEditor")
+          ?.scrollIntoView({ block: "nearest" });
+      });
+    }
+  }
   const motion = useMotion(
     parts,
     save,
@@ -792,6 +804,7 @@ function App({ sample }: { sample?: Part[] }) {
       selected: id,
       apply: (value) => commit({ ...history[cursor], utilities: value }),
     },
+    selectCommandDevice,
     engineering ? [] : presentation.hidden,
   );
   const layout = useLayout(motion.open, motion.expand, tr);
@@ -2570,6 +2583,8 @@ function App({ sample }: { sample?: Part[] }) {
                       )}
                       {p.k === VISION && (
                         <VisionSettings
+                          selected={inspectionId}
+                          select={setInspectionId}
                           p={p}
                           parts={parts}
                           tr={tr}
