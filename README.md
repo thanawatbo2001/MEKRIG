@@ -6,7 +6,7 @@ MEKRIG is a browser-based 3D machine simulator for arranging parts, sequencing m
 
 ![MEKRIG showing the Delta robot, inspection camera and index table](docs/delta-sorter.webp)
 
-**0.9.4 Beta** · [มีอะไรใหม่ / Release notes](CHANGELOG.md) · [คู่มือไฟล์ ZIP / ZIP instructions](docs/START.txt) · [License](LICENSE)
+**0.9.5 Beta** · [มีอะไรใหม่ / Release notes](CHANGELOG.md) · [คู่มือไฟล์ ZIP / ZIP instructions](docs/START.txt) · [License](LICENSE)
 
 ## ทดลองใช้งาน
 
@@ -17,6 +17,14 @@ For the packaged release, extract the ZIP and follow START.txt. Select **Open Th
 เปิดด้วย Chrome หรือ Edge บนคอมพิวเตอร์ที่รองรับ WebGL 2 เลือก **ไฟล์ → ตัวอย่าง** แล้วกดเล่น ลองเพิ่มชิ้นส่วนหรือเปิดโมเดล STEP และ STL ของคุณเอง ผ่าน **ไฟล์ → นำเข้า CAD**
 
 บันทึกโปรเจกต์เป็น JSON ก่อนย้ายเครื่อง ไฟล์อาจรวมข้อมูล CAD ต้นฉบับ ตรวจไฟล์ก่อนส่งต่อหรือแนบรายงานปัญหา ใช้ข้อมูลจำลองเมื่อต้องการให้คนอื่นทำซ้ำปัญหา
+
+## ลองโต๊ะหมุนและกล้อง / Index table and vision
+
+เลือก **ไฟล์ → ตัวอย่าง → โต๊ะหมุน · ตรวจและคัดแยก OK / NG** แล้วกดเล่น หุ่นยนต์วางชิ้นงานที่สถานี 1 กล้องตรวจที่สถานี 2 และหุ่นยนต์อีกตัวแยกชิ้นงานที่สถานี 3 ลองคลิกตัวเลขเวลา พิมพ์ `6.25` แล้วกด Enter จะเห็นว่ากล้องตรวจแล้ว 1 ชิ้น แต่ยังไม่ได้คัดออก
+
+กด **หยุด** แล้วเล่นจากต้นจนจบรอบในโหมด Auto จะได้ OK 2 ชิ้น NG 1 ชิ้น คัดแล้ว 3 ชิ้น การเลื่อนเวลากลางรอบไม่เพิ่มยอดสะสม ถ้ามีคำสั่ง **ยังรอ** ให้กดดูชื่อชิ้นงานและเลือกบล็อกตรวจเพื่อเปิดค่ากล้อง
+
+Open **File → Examples → Index table · Vision sorting** or `/?demo=index-vision`. At 6.25 s the first part has been inspected but has not yet been sorted. Stop and play a full cycle in Auto to see two OK parts and one NG part. Open **Waiting** to investigate a stalled pickup and select the relevant inspection to view its camera settings.
 
 ## Run locally
 
@@ -73,4 +81,4 @@ Include the version, browser, steps to reproduce, expected result and what happe
 
 ใน GitHub เลือก **Actions → Publish MEKRIG → Run workflow** ใช้สาขา **main** แล้วกด **Run workflow** เพื่อยืนยัน ระบบอ่านเลขรุ่นจาก package.json ทดสอบ สร้าง ZIP และเผยแพร่ใน Releases โดยอัตโนมัติ ถ้าเลขรุ่นซ้ำ ระบบจะหยุดเพื่อรักษาไฟล์เดิม
 
-Run **Publish MEKRIG** manually on main after the version, lockfile and release notes are merged. Pre-release versions such as 0.9.4-beta are marked accordingly. Normal pushes only update the website. If an interrupted upload leaves a draft, check its assets before retrying. To package locally on Linux, run `npm ci`, `npm run build:release` and `bash scripts/package-release.sh` in a clean checkout. The ZIP and checksum appear under `release/`.
+Run **Publish MEKRIG** manually on main after the version, lockfile and release notes are merged. Pre-release versions such as 0.9.5-beta are marked accordingly. Normal pushes only update the website. If an interrupted upload leaves a draft, check its assets before retrying. To package locally on Linux, run `npm ci`, `npm run build:release` and `bash scripts/package-release.sh` in a clean checkout. The ZIP and checksum appear under `release/`.

@@ -1,5 +1,8 @@
 import * as T from "three";
 import { createDelta } from "./delta";
+import { brand, release } from "../brand";
+
+document.getElementById("siteVersion")!.textContent = brand + " · " + release;
 
 const stage = document.querySelector<HTMLElement>(".machine")!;
 const canvas = stage.querySelector("canvas")!;
