@@ -1,3 +1,4 @@
+import { boreDiameter, boreDepth } from "./parameters";
 import { DoubleSide, FrontSide } from "three";
 import { finishProps, type Finish } from "./workpieceFinish";
 import { VisionLight } from "./VisionLight";
@@ -66,6 +67,7 @@ export type Part = ReturnType<typeof make> & {
   setup?: import("./robot").Setup;
   rig?: import("./robot").Rig;
   feed?: import("./robot").Feed;
+  indexTable?: { clockwise?: boolean; numbers?: boolean; arrow?: boolean };
   batch?: number;
   gripped?: boolean;
   loaded?: boolean;
@@ -117,8 +119,15 @@ export function workpiece(
 ) {
   const r = Math.min(l, h, shape ? l : w) * 0.045;
   if (shape === 2) {
-    g.ring(l * 0.21, l / 2, 0, h * 0.6, white);
-    g.drum([0, h * 0.6 - 0.05, 0], l * 0.21, 0.1, "#253343", "y", 64);
+    g.ring(boreDiameter(l) / 2, l / 2, 0, boreDepth(h), white);
+    g.drum(
+      [0, boreDepth(h) - 0.05, 0],
+      boreDiameter(l) / 2,
+      0.1,
+      "#253343",
+      "y",
+      64,
+    );
     g.drum([0, h * 0.8, 0], l / 2, h * 0.4, white, "y", 64);
     return;
   }

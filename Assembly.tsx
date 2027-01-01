@@ -98,6 +98,25 @@ export function useAssembly(
     show(true);
     fail("");
   };
+  function startSelected(a?: Part, b?: Part) {
+    const m = blank();
+    if ((a && !refs.has(a.id)) || (b && !refs.has(b.id))) {
+      fail(
+        tr(
+          "รอให้โมเดลโหลดเสร็จแล้วลองอีกครั้ง|Wait for the model to load and try again",
+        ),
+      );
+      return false;
+    }
+    if (a) m.a = preset(a.id, refs.get(a.id)!, "-Y");
+    if (b) m.b = preset(b.id, refs.get(b.id)!, "+Y");
+    start(m);
+    pick("Face");
+    slot(a && !b ? 1 : 0);
+    // Suggested faces are editable. Do not move either part on menu open.
+    show(false);
+    return true;
+  }
   const close = () => {
     set(undefined);
     fail("");
@@ -298,6 +317,13 @@ export function useAssembly(
           </button>
         );
       })}
+      {edit < 0 && (
+        <small>
+          {tr(
+            "A คือชิ้นที่ขยับ B คือชิ้นอ้างอิง เลือกผิวแล้วตรวจตัวอย่างก่อนยืนยัน|A moves relative to B. Check faces and preview before applying.",
+          )}
+        </small>
+      )}
       {k === "Width" && (
         <p>
           {tr(
@@ -492,6 +518,7 @@ export function useAssembly(
     panel,
     toolbar,
     start,
+    startSelected,
     click,
     close,
     fixed,

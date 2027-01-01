@@ -1,12 +1,31 @@
 import type { Part, Vec } from "./model";
 import type { Block } from "./motion";
 import * as T from "three";
-export const rate = (p: Part) =>
-  Math.min(
-    p.d.speed,
-    ((p.feed?.rate ?? 180) * (p.feed?.pitch ?? 36)) / 60,
-    (p.feed?.hz ?? 50) * (p.feed?.amp ?? 1) * 2,
+// Decorative samples are for standalone feeders only. A destination rail
+// starts empty and must show only the workpieces actually delivered to it.
+export function hasFeederPayload(parts: Part[], feeder: Part) {
+  return parts.some((p) =>
+    (p.batch !== undefined &&
+      (p.parent === feeder.id ||
+        parts.find((host) => host.id === p.parent)?.feed?.rail === feeder.id)) ||
+    (feeder.k === 9 && p.motion?.actions?.some(
+      (a) => a.op === "Transfer" && a.table === feeder.id,
+    )),
   );
+}
+
+export function feedSpeeds(d: Part["d"], f: Part["feed"] = {}) {
+  const throughput = ((f.rate ?? 180) * (f.pitch ?? 36)) / 60;
+  const vibration = (f.hz ?? 50) * (f.amp ?? 1) * 2;
+  return {
+    throughput,
+    vibration,
+    effective: Math.min(d.speed, throughput, vibration),
+  };
+}
+export const rate = (p: Part) => feedSpeeds(p.d, p.feed).effective;
+export const feedDistance = (k: number, d: Part["d"]) =>
+  k === 8 ? 2 * Math.PI * (d.radius - 19) : d.length;
 export function advance(parts: Part[], blocks: Block[], time: number) {
   const result = parts.slice();
   for (const source of parts.filter(

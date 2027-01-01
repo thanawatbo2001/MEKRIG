@@ -30,6 +30,9 @@ export type Feed = {
   gate?: boolean;
 };
 export const toolLength = (p: Part) => p.setup?.tcp ?? 45;
+export function linearJoint(k: number, i: number) {
+  return ((k === 10 || k === 14) && i < 3) || (k === 11 && i === 2);
+}
 export function limits(p: Part) {
   const r = p.d.reach,
     h = p.d.height;

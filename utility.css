@@ -171,3 +171,37 @@
   background: #1263b9;
   color: white;
 }
+
+.kpi .productionKpi {
+  flex: none;
+  gap: clamp(9px, 1.3vw, 20px);
+  padding: 4px 10px;
+  text-align: left;
+  color: inherit;
+  background: var(--bg, #f1f7ff);
+  border-color: var(--line, #cadced);
+  border-radius: 10px;
+}
+.kpi .productionKpi:hover { border-color: var(--blue, #1165ae); }
+.productionKpi span { color: var(--blue, #1165ae); }
+#productionDetails {
+  margin: auto;
+  padding: 18px;
+  width: min(540px, 94vw);
+  border: 1px solid var(--line, #cadced);
+  border-radius: 14px;
+  background: var(--panel, white);
+  color: var(--ink, #183452);
+  box-shadow: 0 12px 48px #03162d55;
+}
+#productionDetails::backdrop { background: #061526aa; }
+#productionDetails b { font-size: 17px; }
+#productionDetails p { font-size: 13px; line-height: 1.55; margin-top: 10px; }
+#productionDetails table { width: 100%; text-align: right; margin: 14px 0; }
+#productionDetails :is(th,td) { padding: 7px; border-bottom: 1px solid var(--line, #dce3ec); }
+#productionDetails th:first-child { text-align: left; }
+#productionDetails thead { background: var(--bg, #f1f7ff); }
+@media (max-width: 1100px) {
+  .kpi .productionKpi { padding-inline: 7px; gap: 9px; }
+  .kpi .productionKpi strong { font-size: 15px; }
+}

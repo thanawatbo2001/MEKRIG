@@ -1,3 +1,6 @@
+import { IndexContents } from "./IndexContents";
+import { IndexGuides } from "./IndexGuides";
+import { SpecNumber } from "./SpecNumber";
 import { InstallDialog, UpdateNotice, useOfflineApp } from "./OfflineApp";
 import { brand, release } from "./brand";
 import { appendSnapshot } from "./history";
@@ -36,7 +39,16 @@ import {
 } from "./Vision";
 import { CatalogManager, SheetLink } from "./CatalogManager";
 import { byCategory, isRobot, withPreset, type Preset } from "./catalog";
-import { fields, units, options } from "./parameters";
+import { feedDistance, hasFeederPayload } from "./feed";
+import { ParameterHints } from "./ParameterHints";
+import {
+  fields,
+  units,
+  options,
+  editSpec,
+  fieldLabel,
+  visibleField,
+} from "./parameters";
 import { sensorZone } from "./sensor";
 import { Tower } from "./Safety";
 import {
@@ -50,13 +62,16 @@ import {
 import { PartMenu, usePartMenu } from "./PartMenu";
 import { Config } from "./Config";
 import { sorter } from "./sorter";
+import { indexCell, indexCellTitle } from "./indexCell";
 import { batchParts, feederDemo, cellDemo } from "./model";
 import { Diagnostics, Library } from "./Workspace";
 import { PartBrowser } from "./PartBrowser";
+import { alternateCamera, frustumScale, workspaceFov } from "./projection";
 import { useViewportKeys, type ViewTools } from "./ViewportKeys";
 import { useLayout } from "./layout";
 import { useMotion, Specs } from "./Timing";
-import { compile, applyRig, detachChild } from "./motion";
+import { withoutParts } from "./partEdits";
+import { compile, applyRig } from "./motion";
 import { useAssembly, Mark } from "./Assembly";
 import { solve } from "./mates";
 import {
@@ -209,23 +224,45 @@ const zero: Vec = [0, 0, 0],
   rad = Math.PI / 180;
 const views: Vec[] = [
   [850, 720, 1050],
-  [0, 0, 1450],
-  [1450, 0, 0],
+  [0, 70, 1450],
+  [1450, 70, 0],
   [0, 1450, 0.001],
 ];
 function Camera({
+  orthographic,
   view,
   tools,
   presenting,
 }: {
   presenting: boolean;
+  orthographic: boolean;
   view: number[];
   tools: ViewTools;
 }) {
   const camera = useThree((s) => s.camera),
     orbit = useRef<any>(null);
+  const size = useThree((s) => s.size);
+  const set = useThree((s) => s.set);
+  const invalidate = useThree((s) => s.invalidate);
+  const pendingTarget = useRef<T.Vector3 | null>(null);
   useViewportKeys(tools, orbit);
-  useEffect(() => {
+  React.useLayoutEffect(() => {
+    const controls = orbit.current;
+    if (orthographic !== (camera instanceof T.OrthographicCamera)) {
+      // OrbitControls is recreated for the new camera. Restore its pan before
+      // the first frame instead of running the current view preset again.
+      pendingTarget.current = controls.target.clone();
+      set({ camera: alternateCamera(camera, controls.target, size) });
+      return;
+    }
+    if (pendingTarget.current) {
+      controls.target.copy(pendingTarget.current);
+      pendingTarget.current = null;
+      controls.maxDistance = Math.max(15000, camera.position.distanceTo(controls.target) * 1.5);
+      controls.update();
+      invalidate();
+      return;
+    }
     camera.position.set(...views[view[0]]);
     if (mountExample && view[0] === 0) camera.position.set(310, 365, 675);
     else if (lightExample && view[0] === 0) camera.position.set(270, 575, 540);
@@ -237,9 +274,21 @@ function Camera({
       camera.position.set(-790, 850, 1470);
       orbit.current.target.set(-150,350,0);
     }
-    orbit.current.update();
-  }, [view, camera]);
-  const size = useThree((s) => s.size);
+    if (indexCellExample && view[0] === 0) {
+      // Reserve the left of the viewport for the live camera panel.
+      const width = Math.max(220, size.width - 266);
+      const scale = Math.max(1, (1.07 * size.height) / width);
+      const x = -65 - (185 * scale * 790) / Math.max(size.height, 320);
+      orbit.current.target.set(x, 130, 0);
+      camera.position.set(355, 990, 1290).multiplyScalar(scale).add(orbit.current.target);
+    }
+    if (camera instanceof T.OrthographicCamera) {
+      camera.zoom = size.height / (frustumScale * camera.position.distanceTo(controls.target));
+      camera.updateProjectionMatrix();
+    }
+    controls.update();
+    invalidate();
+  }, [view, camera, orthographic]);
   useEffect(() => {
     if (!presenting) return;
     const frame = requestAnimationFrame(() => tools.fit.current());
@@ -251,6 +300,8 @@ function Camera({
       ref={orbit}
       minDistance={30}
       maxDistance={15000}
+      minZoom={size.height / (frustumScale * Math.max(15000, camera.far / 2))}
+      maxZoom={size.height / (frustumScale * 30)}
     />
   );
 }
@@ -342,6 +393,7 @@ const visionDemo =
   stepExample ||
   triggerExample ||
   new URLSearchParams(location.search).get("demo") === "vision";
+const indexCellExample = new URLSearchParams(location.search).get("demo") === "index-vision";
 const sorterExample = new URLSearchParams(location.search).get("demo")==="sorter";
 const blankProject = location.search === "?new";
 const demo = new URLSearchParams(location.search).get("demo") === "transfer";
@@ -394,8 +446,9 @@ function App({ sample }: { sample?: Part[] }) {
     null,
   );
   const [showTree, setShowTree] = useState(
-    coverDemo || lightExample || mountExample,
+    indexCellExample || coverDemo || lightExample || mountExample,
   );
+  const [orthographic, setOrthographic] = useState(false);
   const [footprint, measure] = useState(false);
   const offline = useOfflineApp();
   const [showInstall, setShowInstall] = useState(false);
@@ -564,7 +617,7 @@ function App({ sample }: { sample?: Part[] }) {
         ? "Vision · Illumination"
         : "Vision · Mounts";
   const [title, setTitle] = useState(
-      sorterExample ? "Delta · Bottom Vision" : blankProject
+      indexCellExample ? indexCellTitle : sorterExample ? "Delta · Bottom Vision" : blankProject
         ? "Untitled"
         : lightExample || mountExample
           ? mountExample
@@ -726,6 +779,18 @@ function App({ sample }: { sample?: Part[] }) {
   const theme = useTheme(tr);
   const assembly = useAssembly(parts, p, refs.current, save, tr, name, fail);
   const presentation = usePresentation(tr, fail);
+  const [inspectionId, setInspectionId] = useState(0);
+  function selectCommandDevice(partId: number, inspection: number) {
+    pick(partId, false);
+    setInspectionId(inspection);
+    if (layout.folded("properties")) layout.side("properties");
+    if (inspection) {
+      requestAnimationFrame(() => {
+        document.querySelector(".visionSettings .triggerEditor")
+          ?.scrollIntoView({ block: "nearest" });
+      });
+    }
+  }
   const motion = useMotion(
     parts,
     save,
@@ -739,12 +804,13 @@ function App({ sample }: { sample?: Part[] }) {
       selected: id,
       apply: (value) => commit({ ...history[cursor], utilities: value }),
     },
+    selectCommandDevice,
     engineering ? [] : presentation.hidden,
   );
   const layout = useLayout(motion.open, motion.expand, tr);
-  const context = usePartMenu(engineering && !assembly.panel, (partId) => {
-    if (!selection.has(partId)) select(partId);
-    if (showTree) revealPick((n) => n + 1);
+  const context = usePartMenu(engineering && !assembly.panel, (partId, fromTree) => {
+    if (!selection.has(partId)) pick(partId, false, fromTree);
+    else if (showTree && !fromTree) revealPick((n) => n + 1);
   });
   const selectionLabel = tr("เลือกแล้ว|Selected") + " · " + selection.size;
   const soloLabel = solo
@@ -786,6 +852,22 @@ function App({ sample }: { sample?: Part[] }) {
       else levels.set(i, ghostPercent);
     commit({ ...history[cursor], opacity: levels });
   }
+  const mateAction = {
+    icon: ArrowRightLeft,
+    label: "Mate",
+    run: mate,
+    disabled: motion.playing,
+    separator: true,
+  };
+  const deleteAction = {
+    icon: Trash2,
+    label: multiple ? tr("ลบที่เลือก|Delete selected") : tr("ลบ|Delete"),
+    run: removePart,
+    disabled: motion.playing,
+    separator: true,
+    danger: true,
+    shortcut: "Del",
+  };
   const multiActions = [
     {
       icon: solo ? Undo : Scan,
@@ -813,6 +895,8 @@ function App({ sample }: { sample?: Part[] }) {
       disabled: revealSelected,
     },
     { icon: Eye, label: allLabel, run: showAll, disabled: !canShowAll },
+    ...(selection.size === 2 ? [mateAction] : []),
+    deleteAction,
   ];
   const visibilityTools = (
     <>
@@ -1028,10 +1112,7 @@ function App({ sample }: { sample?: Part[] }) {
     const existing = parts.filter(
       (a) => a.parent === p.id && a.batch !== undefined,
     );
-    const capacity = Math.floor(
-      (p.k === 8 ? 2 * Math.PI * (p.d.radius - 19) : p.d.length) /
-        (p.feed?.pitch ?? 36),
-    );
+    const capacity = Math.floor(feedDistance(p.k, p.d) / (p.feed?.pitch ?? 36));
     const n = Math.min(capacity, p.feed?.count ?? 6) - existing.length;
     if (n <= 0) {
       fail(tr("คิวเต็มหรือมีชิ้นงานครบแล้ว|Queue full or already loaded"));
@@ -1202,19 +1283,17 @@ function App({ sample }: { sample?: Part[] }) {
                 a.k === 8 || a.k === 9
                   ? {
                       ...a,
-                      loaded: parts.some(
-                        (x) =>
-                          x.batch !== undefined &&
-                          (x.parent === a.id ||
-                            parts.find((b) => b.id === x.parent)?.feed?.rail ===
-                              a.id),
-                      ),
+                      loaded: hasFeederPayload(parts, a),
                     }
                   : a
               }
             />
           )}
         </Surface>
+        {a.k === 4 && !concealed.has(a.id) && opacityFor(a.id) > 0 &&
+          (a.indexTable?.arrow !== false || a.indexTable?.numbers !== false) && (
+            <IndexGuides part={byId.get(a.id)!} opacity={opacityFor(a.id)/100} />
+          )}
         {a.k === VISION && !concealed.has(a.id) && opacityFor(a.id) > 0 && (
           <FieldOfView
             p={a}
@@ -1242,43 +1321,17 @@ function App({ sample }: { sample?: Part[] }) {
     change: (n: number) => void,
     min = -1e6,
     max = 1e6,
+    integer = false,
   ) {
-    return (
-      <input
-        type="number"
-        key={value}
-        defaultValue={+value.toFixed(3)}
-        step="any"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur();
-        }}
-        onBlur={(e) => {
-          const n = Number(e.target.value);
-          if (e.target.value && n >= min && n <= max && n !== +value.toFixed(3))
-            change(n);
-          else e.target.value = String(+value.toFixed(3));
-        }}
-      />
-    );
+    return <SpecNumber key={value} value={value} min={min} max={max} change={change} tr={tr} integer={integer} />;
   }
   function removePart() {
-    if (!p) return;
-    const removed = save(
-      parts
-        .filter((a) => a !== p)
-        .map((a) =>
-          a.mates
-            ? {
-                ...a,
-                mates: a.mates.filter(
-                  (m) => ![m.b.id, m.c?.id, m.d?.id].includes(id),
-                ),
-              }
-            : a,
-        )
-        .map((a) => (a.parent === id ? detachChild(parts, a) : a)),
-    );
-    if (removed) select(0);
+    if (!selection.size || motion.playing || assembly.panel) return;
+    if (multiple && !window.confirm(
+      tr("ลบชิ้นส่วนที่เลือก|Delete selected parts") + " (" + selection.size + ")?\n" +
+      tr("Mate ที่เกี่ยวข้องจะถูกลบด้วย ชิ้นลูกที่ไม่ได้เลือกจะยังอยู่|Related mates will be removed. Unselected children will be kept.")
+    )) return;
+    if (save(withoutParts(parts, selection))) select(0);
   }
   const [saving, setSaving] = useState(false);
   async function download(as = false) {
@@ -1288,15 +1341,24 @@ function App({ sample }: { sample?: Part[] }) {
       : title;
     if (fileName === undefined || (as && !fileName)) return;
     try {
+      fail("");
       const blob = projectBlob(history[cursor], fileName, tr);
       if (!blob) return;
       if (as) {
         setSaving(true);
-        const result = await saveJsonAs(blob, fileName);
-        if (result === "cancelled") return;
-        if (result === "saved") {
-          recovery.exported();
-          return;
+        try {
+          const result = await saveJsonAs(blob, fileName);
+          if (result === "cancelled") return;
+          if (result === "saved") {
+            recovery.exported();
+            return;
+          }
+        } catch {
+          // A download may land in a different folder. Ask before exporting CAD there.
+          if (!window.confirm(
+            tr("บันทึกโดยตรงไม่สำเร็จ ต้องการดาวน์โหลดสำเนาผ่านเบราว์เซอร์แทนไหม?|Direct save failed. Download a copy through your browser instead?") +
+            "\n" + fileName + ".json"
+          )) return;
         }
       }
       downloadJson(blob, fileName || brand);
@@ -1321,11 +1383,67 @@ function App({ sample }: { sample?: Part[] }) {
   };
   const openProject = () => project.current?.click();
   const importCAD = () => cad.current?.click();
-  const mate = () => {
-    if (multiple) select(id);
+  function mate() {
+    if (motion.playing) return;
+    if (selection.size > 2) {
+      fail(tr("เลือกไม่เกิน 2 ชิ้นเพื่อเริ่ม Mate|Select up to two parts to start a mate"));
+      return;
+    }
     layout.side("properties");
-    assembly.start();
-  };
+    if (!p) return assembly.start();
+    const chosen = [...selection].map(i => byId.get(i)!);
+    // A may move, B is the reference. Never drive a parent from its child.
+    const movable = chosen.find(part => {
+      if (part.fixed || isMounted(part)) return false;
+      let other = chosen.find(x => x !== part);
+      while (other?.parent) {
+        if (other.parent === part.id) return false;
+        other = byId.get(other.parent);
+      }
+      return true;
+    });
+    if (!movable && multiple) {
+      fail(tr("ปลดล็อกชิ้นที่จะขยับหรือถอดไฟออกจากกล้องก่อน|Float the moving part or detach the mounted light first"));
+      return;
+    }
+    const reference = chosen.find(x => x !== movable);
+    if (assembly.startSelected(movable, reference)) select(movable?.id ?? id);
+  }
+  useEffect(() => {
+    if (!engineering || busy || saving) return;
+    function editKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.altKey ||
+        document.querySelector("dialog[open],.veil,.commandBar .commands,[popover]:popover-open") ||
+        (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=textbox]"))) return;
+      if (assembly.panel) {
+        if (e.key === "Escape" && !e.repeat && !document.querySelector(".partMenu")) {
+          e.preventDefault();
+          assembly.close();
+        }
+        return;
+      }
+      const ctrl = e.ctrlKey || e.metaKey;
+      const key = (e.code || e.key).replace(/^Key/, "").toLowerCase();
+      const del = !ctrl && !e.shiftKey && e.key === "Delete";
+      if (!del && !(ctrl && (key === "z" || (!e.shiftKey && ["a","y","d"].includes(key))))) return;
+      if (del && e.target instanceof Element && e.target.closest(".timing")) return;
+      e.preventDefault();
+      if (e.repeat || motion.playing) return;
+      context.close();
+      if (del) removePart();
+      else if (key === "a") {
+        const visible = parts.filter(a => !concealed.has(a.id) && opacityFor(a.id) > 0);
+        setPicked(visible.map(a => a.id));
+        layout.side("properties");
+      } else if (key === "d") {
+        if (p && !multiple) add(p.k, true);
+      } else if (key === "y" || e.shiftKey) {
+        if (cursor < history.length - 1) redo();
+      } else if (cursor > 0) undo();
+    }
+    window.addEventListener("keydown", editKey);
+    return () => window.removeEventListener("keydown", editKey);
+  });
   const movePart = (turn: boolean) => {
     if (motion.active) motion.reset();
     mode(turn);
@@ -1343,6 +1461,18 @@ function App({ sample }: { sample?: Part[] }) {
     >
       {layout.wide ? <PanelLeftOpen /> : <PanelLeftClose />}
       {tr(layout.wide ? "คืนแผง|Restore panels" : "ขยาย 3D|Expand 3D")}
+    </button>
+  );
+  const projectionButton = (
+    <button
+      className={"projectionToggle" + (orthographic ? " active" : "")}
+      aria-pressed={orthographic}
+      onClick={() => setOrthographic((enabled) => !enabled)}
+      title={orthographic
+        ? tr("ภาพฉายขนาน · กดเพื่อกลับเป็น Perspective|Orthographic · Switch to Perspective")
+        : tr("Perspective · กดเพื่อใช้ภาพฉายขนาน ขนาดไม่เปลี่ยนตามระยะ|Perspective · Switch to Orthographic for constant scale at any depth")}
+    >
+      Orthographic
     </button>
   );
   const fitButton = (
@@ -1389,7 +1519,7 @@ function App({ sample }: { sample?: Part[] }) {
       >
         <Redo2 />
       </button>
-      <button title={tr("ประกอบชิ้นส่วน|Add mate")} onClick={mate}>
+      <button title={tr("ประกอบชิ้นส่วน|Add mate")} disabled={motion.playing || selection.size > 2} onClick={mate}>
         <ArrowRightLeft />
       </button>
     </div>
@@ -1511,10 +1641,10 @@ function App({ sample }: { sample?: Part[] }) {
                     ),
                     run: () => toggleCover(id),
                   },
+                  mateAction,
                   {
                     icon: Move,
                     label: tr("ย้าย|Move"),
-                    separator: true,
                     disabled: motion.playing || p.fixed || mounted,
                     run: () => movePart(false),
                   },
@@ -1526,18 +1656,12 @@ function App({ sample }: { sample?: Part[] }) {
                   },
                   {
                     icon: Copy,
-                    label: tr("คัดลอก|Duplicate"),
+                    label: tr("ทำสำเนา|Duplicate"),
+                    shortcut: "Ctrl+D",
                     disabled: motion.playing,
                     run: () => add(p.k, true),
                   },
-                  {
-                    icon: Trash2,
-                    label: tr("ลบ|Delete"),
-                    separator: true,
-                    danger: true,
-                    disabled: motion.playing,
-                    run: removePart,
-                  },
+                  deleteAction,
                 ]
           }
         />
@@ -1610,7 +1734,7 @@ function App({ sample }: { sample?: Part[] }) {
                 <>
                   <button onClick={() => newTab("?new")}>
                     <FilePlus2 />
-                    {tr("ใหม่|New")}
+                    {tr("ใหม่ (เปิดแท็บใหม่)|New (opens in a new tab)")}
                   </button>
                   <button onClick={openProject}>
                     <FolderOpen />
@@ -1643,6 +1767,7 @@ function App({ sample }: { sample?: Part[] }) {
                   <h3>{tr("ตัวอย่าง|Examples")}</h3>
                   {[
                     ["belt", "Conveyor"],
+                    ["index-vision", tr("โต๊ะหมุน · ตรวจและคัดแยก OK / NG|Index table · Vision sorting")],
                     ["vision", tr("กล้องตรวจสอบ · OK / NG|Vision · OK / NG")],
                     [
                       "vision-materials",
@@ -1732,11 +1857,11 @@ function App({ sample }: { sample?: Part[] }) {
                     onClick={() => p && add(p.k, true)}
                   >
                     <Copy />
-                    {tr("คัดลอก|Duplicate")}
+                    {tr("ทำสำเนา|Duplicate")}
                   </button>
-                  <button disabled={!p || multiple} onClick={removePart}>
+                  <button disabled={!p || motion.playing || !!assembly.panel} onClick={removePart}>
                     <Trash2 />
-                    {tr("ลบ|Delete")}
+                    {deleteAction.label}
                   </button>
                 </>,
                 <>
@@ -1753,6 +1878,7 @@ function App({ sample }: { sample?: Part[] }) {
                   ))}
                   <hr />
                   {fitButton}
+                  {projectionButton}
                   {wideButton}
                   {theme.edgeButton}
                   {visibilityTools}
@@ -1796,7 +1922,7 @@ function App({ sample }: { sample?: Part[] }) {
                     }}
                   >
                     <Boxes />
-                    Feature Manager
+                    {tr("โครงสร้าง|Structure")}
                   </button>
                   {layout.reset}
                 </>,
@@ -1826,7 +1952,7 @@ function App({ sample }: { sample?: Part[] }) {
                   )}
                 </>,
                 <>
-                  <button onClick={mate}>
+                  <button disabled={motion.playing || selection.size > 2} onClick={mate}>
                     <ArrowRightLeft />
                     Mate
                   </button>
@@ -1905,6 +2031,7 @@ function App({ sample }: { sample?: Part[] }) {
             showTree={showTree}
             switchTab={setShowTree}
             icons={icons}
+            onMenu={context.treeMenu}
             onPick={(partId, additive) => {
               assembly.close();
               if (!solo && motion.active && !motion.playing) motion.reset();
@@ -1920,7 +2047,7 @@ function App({ sample }: { sample?: Part[] }) {
             <div className="mt-3" />
             <Library tr={tr} add={add} />
           </PartBrowser>,
-          showTree ? "Feature Manager" : undefined,
+          showTree ? tr("โครงสร้าง|Structure") : undefined,
         )}
         <section {...context.viewport}>
           {motion.safety.panel}
@@ -1950,7 +2077,7 @@ function App({ sample }: { sample?: Part[] }) {
           )}
           <Canvas
             frameloop="demand"
-            camera={{ fov: 42, near: 1, far: 30000, position: views[0] }}
+            camera={{ fov: workspaceFov, near: 1, far: 30000, position: views[0] }}
             onPointerMissed={(e) =>
               e.button === 0 &&
               !assembly.panel &&
@@ -1984,6 +2111,7 @@ function App({ sample }: { sample?: Part[] }) {
               />
             )}
             <Camera
+              orthographic={orthographic}
               presenting={!engineering}
               view={view}
               tools={{
@@ -2089,6 +2217,7 @@ function App({ sample }: { sample?: Part[] }) {
               <span>{tr("ขนาด|Size")}</span>
             </button>
             {fitButton}
+            {projectionButton}
             {["สามมิติ|Iso", "หน้า|Front", "ข้าง|Side", "บน|Top", "รีเซ็ต|Reset"]
               .slice(0, engineering ? 5 : 4)
               .map((s, i) => (
@@ -2149,7 +2278,7 @@ function App({ sample }: { sample?: Part[] }) {
                 </div>
                 <p>
                   {tr(
-                    "Ctrl + คลิก เพื่อเพิ่มหรือเอาชิ้นออก|Ctrl + click to add or remove parts",
+                    "Ctrl + คลิก เพื่อเพิ่มหรือเอาออก · Ctrl+A เลือกทุกชิ้นที่มองเห็น|Ctrl + click to toggle · Ctrl+A selects all visible parts",
                   )}
                 </p>
                 <div className="multiList">
@@ -2169,7 +2298,7 @@ function App({ sample }: { sample?: Part[] }) {
                   ))}
                 </div>
                 {multiActions.map(({ icon: Icon, label, run, disabled }) => (
-                  <button key={label} disabled={disabled} onClick={run}>
+                  <button key={label} disabled={disabled} onClick={run} className={run === removePart ? "removeItem" : undefined}>
                     <Icon />
                     {label}
                   </button>
@@ -2194,6 +2323,17 @@ function App({ sample }: { sample?: Part[] }) {
                             patch({ name: e.target.value.trim() });
                         }}
                       />
+                      {p.k === 4 && (
+                        <IndexContents
+                          table={p}
+                          parts={parts}
+                          phase={motion.scene.find(a => a.id === p.id)?.d.angle ?? p.d.angle}
+                          visits={motion.visits}
+                          reports={motion.reports}
+                          time={motion.time}
+                          tr={tr}
+                        />
+                      )}
                       {[p.catalog, p.toolCatalog].map(
                         (v, i) =>
                           v && (
@@ -2209,20 +2349,18 @@ function App({ sample }: { sample?: Part[] }) {
                         <details className="propertyGroup" open>
                           <summary>{tr("สเปกชิ้นส่วน|Part specs")}</summary>
                           {Object.entries(p.d).map(([key, v]) => {
-                            function edit(n: number) {
+                            if (!visibleField(p.k, p.d, key)) return null;
+                            const edit = (n: number) =>
                               patch({
-                                d: {
-                                  ...p!.d,
-                                  [key]: key === "stations" ? Math.round(n) : n,
-                                  ...(key === "stations"
-                                    ? { angle: 360 / Math.round(n) }
-                                    : {}),
-                                },
+                                d: editSpec(
+                                  p.d,
+                                  key,
+                                  key === "stations" ? Math.round(n) : n,
+                                ),
                               });
-                            }
                             return (
                               <label key={key}>
-                                {tr(fields[key])}{" "}
+                                {tr(fieldLabel(p.k, p.d, key))}{" "}
                                 {options[key] ? "" : (units[key] ?? "mm")}
                                 {options[key] ? (
                                   <select
@@ -2249,19 +2387,51 @@ function App({ sample }: { sample?: Part[] }) {
                                     edit,
                                     key === "travel"
                                       ? 0
-                                      : key === "bar"
-                                        ? 0.01
-                                        : 1,
+                                      : key === "radius"
+                                        ? 20
+                                        : key === "bar"
+                                          ? 0.01
+                                          : 1,
                                     key === "stations"
                                       ? 64
                                       : key === "travel"
                                         ? 100
                                         : 100000,
+                                    key === "stations",
                                   )
                                 )}
                               </label>
                             );
                           })}
+                          {p.k === 4 && (
+                            <>
+                              <label style={{display:"block"}}>
+                                {tr("ทิศหมุนเมื่อมองจากบน|Top view direction")}
+                                <select style={{width:"100%"}} value={p.indexTable?.clockwise ? "cw" : "ccw"}
+                                  onChange={e => patch({ indexTable: { ...p.indexTable, clockwise: e.target.value === "cw" } })}>
+                                  <option value="ccw">{tr("↺ ทวนเข็ม (CCW)|↺ Counterclockwise (CCW)")}</option>
+                                  <option value="cw">{tr("↻ ตามเข็ม (CW)|↻ Clockwise (CW)")}</option>
+                                </select>
+                              </label>
+                              {(["numbers","arrow"] as const).map(key => (
+                                <label key={key}>
+                                  {tr(key === "numbers" ? "แสดงเลขสถานี|Show station numbers" : "แสดงลูกศรทิศหมุน|Show direction arrow")}
+                                  <input type="checkbox" style={{width:18}} checked={p.indexTable?.[key] !== false}
+                                    onChange={e=>patch({indexTable:{...p.indexTable,[key]:e.target.checked}})}/>
+                                </label>
+                              ))}
+                              <small>{tr("เลขสถานีอยู่กับฐาน เรียงตามทิศหมุน จุดสีฟ้าคือเบ้าแรกบนโต๊ะหมุน|Stations stay fixed and follow the selected order. The blue dot marks pocket 1.")}</small>
+                            </>
+                          )}
+                          <ParameterHints
+                            k={p.k}
+                            d={p.d}
+                            feed={p.feed}
+                            tr={tr}
+                            resetAngle={(angle) =>
+                              patch({ d: { ...p.d, angle } })
+                            }
+                          />
                           {p.asset && (
                             <>
                               <label>
@@ -2413,6 +2583,8 @@ function App({ sample }: { sample?: Part[] }) {
                       )}
                       {p.k === VISION && (
                         <VisionSettings
+                          selected={inspectionId}
+                          select={setInspectionId}
                           p={p}
                           parts={parts}
                           tr={tr}
@@ -2580,13 +2752,12 @@ function App({ sample }: { sample?: Part[] }) {
                           onClick={() => add(p.k, true)}
                         >
                           <Copy />
-                          {tr("คัดลอก|Duplicate")}
+                          {tr("ทำสำเนา|Duplicate")}
                         </button>
                         <button
                           className="text-red-600"
-                          onClick={() => {
-                            removePart();
-                          }}
+                          disabled={motion.playing}
+                          onClick={removePart}
                         >
                           <Trash2 />
                           {tr("ลบ|Delete")}
@@ -2639,6 +2810,7 @@ async function startStepExample() {
   }
 }
 if (stepExample || cadExample) void startStepExample();
+else if (indexCellExample) root.render(<App sample={indexCell()} />);
 else if (sorterExample) root.render(<App sample={sorter()} />);
 else if (sortingExample) root.render(<App sample={sortingInspection()} />);
 else if (multiExample) root.render(<App sample={multiInspection()} />);

@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
-  channel: "chrome",
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" }),
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
@@ -16,7 +16,7 @@ try {
   p.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  p.setDefaultTimeout(4500);
+  p.setDefaultTimeout(process.env.CHROME_PATH ? 30000 : 4500);
   const url = "http://127.0.0.1:5173/";
   const canvas = p.locator("canvas"),
     menu = p.getByRole("menu");
@@ -101,6 +101,10 @@ try {
   await canvas.click({ position, button: "right" });
   assert.equal(await menu.count(), 0);
   await btn("Presentation").click();
+  // Presentation fits the whole cell. Restore the top camera before using
+  // the design-view coordinates for the conveyor.
+  await btn("Top").click();
+  await settle();
   await p.getByLabel("Playback speed").selectOption("0.25");
   await btn("▶ Play").click();
   await settle();
@@ -114,7 +118,8 @@ try {
   await item("Delete").click();
   await row(2).click();
   assert.equal(
-    await p.locator(".properties input[type=number]").first().inputValue(),
+    await p.getByText("Position (mm)", { exact: true })
+      .locator("..").locator("input[type=number]").first().inputValue(),
     "110",
   );
   assert.equal(await row(1).count(), 0);

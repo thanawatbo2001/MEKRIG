@@ -188,14 +188,20 @@ export function FieldOfView({
   );
 }
 export function VisionSettings({
+  selected,
+  select,
   p,
   parts,
   tr,
   name,
   patch,
-}: { p: Part; patch: (v: Partial<Part>) => void } & Info) {
+}: {
+  p: Part;
+  patch: (v: Partial<Part>) => void;
+  selected: number;
+  select: (id: number) => void;
+} & Info) {
   const { lens, ...d } = p.d;
-  const [selected, select] = useState(0);
   const actions = p.motion?.actions ?? [],
     inspections = actions.filter((a) => a.op === "Inspect"),
     action = inspections.find((a) => a.id === selected) ?? inspections[0];
@@ -505,7 +511,11 @@ export function VisionHUD({
           const dest =
             action?.op === "Transfer" &&
             parts.find((p) => p.id === action.table);
+          const afterIndex = dest && parts.some((p) =>
+            p.k === 4 && p.motion?.actions?.some((a) =>
+              a.id === action.after && a.op === "Index"));
           return (
+            (afterIndex ? tr("หลังโต๊ะหมุนเปลี่ยนสถานี · |After index · ") : "") +
             "#" +
             id +
             (device ? " " + name(device) : "") +
@@ -607,7 +617,7 @@ export function VisionHUD({
           {routes.length > 0 && (
             <div className="visionRoute" data-ng={latest?.ng}>
               <strong>
-                {latest?.ng ? "NG" : "OK"} · {tr("สั่งงาน|Output")}{" "}
+                {latest?.ng ? "NG" : "OK"} · {tr("ผลพร้อม|Result ready")}{" "}
                 {latest!.end.toFixed(3)} s
               </strong>
               {routes.map((route) => (
@@ -615,6 +625,7 @@ export function VisionHUD({
               ))}
             </div>
           )}
+          <small>{tr("ผลภาพจากกล้องนี้ในรอบปัจจุบัน|This camera · shots this cycle")}</small>
           <div className="visionTotals">
             <b>OK {done.length - ng}</b>
             <b>NG {ng}</b>

@@ -262,6 +262,12 @@ export async function readProject(
       if (!Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite))
         throw Error();
     if (a.size.some((n: number) => n <= 0)) throw Error();
+    if (a.indexTable !== undefined) {
+      const settings = a.indexTable;
+      if (a.k !== 4 || !settings || typeof settings !== "object" || Array.isArray(settings) ||
+        Object.entries(settings).some(([key,value]) => !["clockwise","numbers","arrow"].includes(key) || typeof value !== "boolean"))
+        throw Error("Invalid index table settings");
+    }
     const keys = Object.keys(library[a.k]?.[1] ?? {});
     // Optional sorter parameters do not change older camera and tray records.
     if (a.k === VISION && a.d && Object.hasOwn(a.d, "requireHole")) {

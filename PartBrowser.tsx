@@ -36,6 +36,7 @@ type Props = {
   showTree: boolean;
   switchTab: (tree: boolean) => void;
   icons: React.ElementType[];
+  onMenu: (id: number, event: React.MouseEvent) => void;
   onPick: (id: number, additive: boolean) => void;
   children: React.ReactNode;
 };
@@ -59,6 +60,7 @@ export function PartBrowser({
   showTree,
   switchTab,
   icons,
+  onMenu,
   onPick,
   children,
 }: Props) {
@@ -162,6 +164,7 @@ export function PartBrowser({
       return (
         <li key={id} data-part={id}>
           <div
+            onContextMenu={(e) => onMenu(id, e)}
             className={
               "partLine" +
               (active ? " picked" : "") +
@@ -266,11 +269,11 @@ export function PartBrowser({
           aria-controls="hierarchy"
           aria-selected={showTree}
           tabIndex={showTree ? 0 : -1}
-          title="Feature Manager"
+          title={tr("โครงสร้าง|Structure")}
           onClick={() => switchTab(true)}
         >
           <FolderTree />
-          {tr("โครงสร้าง|Feature Manager")}
+          {tr("โครงสร้าง|Structure")}
         </button>
       </div>
       <div
@@ -298,7 +301,7 @@ export function PartBrowser({
         </div>
         <div className="treeActions">{visibilityTools}</div>
         <small className="pickHint">
-          {tr("Ctrl + คลิก เลือกหลายชิ้น|Ctrl + click to select multiple")}
+          {tr("Ctrl + คลิก เลือกหลายชิ้น · คลิกขวาดูคำสั่ง|Ctrl + click to select multiple · Right-click for actions")}
         </small>
         <div className="treeRoot">
           <Boxes />

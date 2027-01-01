@@ -157,7 +157,7 @@ export function LightMounts({ part, parts, tr, name, update, preview }: Props) {
           {tr(
             part.fixed || part.mates?.some((m) => !m.off)
               ? "ปลดล็อกหรือพัก Mate ของไฟก่อนติดตั้ง|Float the light or suppress its mates before mounting."
-              : "เพิ่มกล้องนอกกลุ่มลูกของไฟเพื่อติดตั้ง|Add a camera outside this light’s subtree to mount it.",
+              : "เพิ่มกล้องตรวจสอบแยกจากชุดไฟนี้ แล้วเลือกกล้องเพื่อติดตั้งไฟ|Add a separate inspection camera, then select it to mount this light.",
           )}
         </small>
       ) : (

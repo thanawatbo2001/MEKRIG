@@ -1,3 +1,5 @@
+import { planPockets, seatedPocket, transferLegs, type Seat, type Visit } from "./pockets";
+import { indexSign, stationAngle } from "./indexTable";
 import { validFinish } from "./workpieceFinish";
 import { validOutput } from "./illumination";
 import {
@@ -20,6 +22,7 @@ import {
   isVisionLight,
   isTarget,
   photograph,
+  itemInspection,
   result,
   validCamera,
   type Report,
@@ -27,8 +30,9 @@ import {
 } from "./visionLogic";
 import { validDrive } from "./cadDrive";
 import { sensorZone } from "./sensor";
-import { advance, rate } from "./feed";
-import { home, forward, inverse, valid, limits } from "./robot";
+import { workpieceWidth } from "./parameters";
+import { advance, rate, feedDistance } from "./feed";
+import { linearJoint, home, forward, inverse, valid, limits } from "./robot";
 import * as T from "three";
 import type { Part, Vec } from "./model";
 import { solve } from "./mates";
@@ -70,6 +74,11 @@ export type Block = Action & {
   begin: number;
   end: number;
   waiting: boolean;
+  missedTrigger?: boolean;
+  pocket?: number;
+  pocketIssue?: string;
+  indexSource?: number;
+  indexVerdict?: ReturnType<typeof itemInspection>["state"];
 };
 export const ops = [
   "Wait",
@@ -117,15 +126,13 @@ export const create = (p: Part, id: number, start: number): Action => ({
       : p.drive.angle
     : p.k >= 10 && p.k <= 14
       ? 1.8
-      : p.k === 8
-        ? 2 * Math.PI * (p.d.radius - 19)
-        : p.k === 9
-          ? p.d.length
-          : p.k === 2
-            ? p.d.stroke
-            : p.k === 3
-              ? p.d.length
-              : 1,
+      : p.k === 8 || p.k === 9
+        ? feedDistance(p.k, p.d)
+        : p.k === 2
+          ? p.d.stroke
+          : p.k === 3
+            ? p.d.length
+            : 1,
   after: 0,
 });
 const clip = (x: number, max: number) => Math.min(max, Math.max(0, x));
@@ -198,9 +205,7 @@ export function timing(p: Part, a: Action, from: number) {
             ...end.map(
               (n, i) =>
                 Math.abs(n - start[i]) /
-                ((p.k === 10 && i < 3) ||
-                (p.k === 14 && i < 3) ||
-                (p.k === 11 && i === 2)
+                (linearJoint(p.k, i)
                   ? (p.setup?.speed ?? 450)
                   : (p.setup?.jSpeed ?? 120)),
             ),
@@ -229,7 +234,7 @@ export function timing(p: Part, a: Action, from: number) {
         : 0
       : p.k === 2
         ? clip(a.value, d.stroke)
-        : from + (p.k === 4 ? d.angle * a.value : a.value);
+        : from + (p.k === 4 ? indexSign(p) * d.angle * a.value : a.value);
   const s = Math.abs(to - from);
   const duration =
     p.k === 1
@@ -262,7 +267,8 @@ function position(p: Part, b: Block, t: number) {
     const n = u * b.value,
       f = n % 1;
     return (
-      b.from + p.d.angle * (Math.floor(n) + (1 - Math.cos(Math.PI * f)) / 2)
+      b.from +
+      (diff / b.value) * (Math.floor(n) + (1 - Math.cos(Math.PI * f)) / 2)
     );
   }
   return (
@@ -337,7 +343,7 @@ function flights(parts: Part[], blocks: Block[]) {
       continue;
     const unit = p.unit === "m" ? 1000 : 1;
     const l = (p.d.length ?? 0) / 2,
-      w = p.d.shape ? l : (p.d.width ?? 0) / 2;
+      w = (workpieceWidth(p.d) ?? 0) / 2;
     const local = p.asset
       ? p.asset.geo
           .boundingBox!.clone()
@@ -515,12 +521,15 @@ function transferTimes(
     0,
   ).applyMatrix4(worldOf(scene, item));
   const angle =
-    ((a.fixedStation
-      ? parts.find((p) => p.id === dest.id)!.d.angle
-      : dest.d.angle) *
-      Math.PI) /
-      180 +
-    (((a.station ?? 1) - 1) * Math.PI * 2) / dest.d.stations;
+    dest.k === 4
+      ? stationAngle(
+          dest,
+          a.station ?? 1,
+          a.fixedStation
+            ? parts.find((p) => p.id === dest.id)!.d.angle
+            : dest.d.angle,
+        )
+      : 0;
   const place = (
     dest.k === VISION
       ? new T.Vector3(0, dest.d.wd + height, 0)
@@ -549,7 +558,25 @@ function transferTimes(
   ].map((length) => Math.max(0.001, servo(length, speed, acc, acc).duration));
 }
 
-function isDestination(p: Part) {
+export function isPickable(p: Part) {
+  return [6, 7].includes(p.k) && !p.fixed && !p.drive;
+}
+export function transferIssue(parts: Part[], a: Action) {
+  const missingItem = !parts.some((p) => p.id === a.item && isPickable(p));
+  const destination = parts.find((p) => p.id === a.table && isDestination(p));
+  if (missingItem && !destination)
+    return "เลือกชิ้นงานและจุดวาง|Select item and destination";
+  if (missingItem) return "เลือกชิ้นงานที่จะหยิบ|Select a workpiece";
+  if (!destination) return "เลือกจุดวางชิ้นงาน|Select a destination";
+  const station = a.station ?? 1;
+  if (
+    destination.k === 4 &&
+    (!Number.isInteger(station) || station < 1 || station > destination.d.stations)
+  )
+    return "เลือกสถานีที่มีบนโต๊ะ|Select a valid table station";
+  if (a.value <= 0) return "ตั้งเวลามากกว่า 0 วินาที|Set duration above 0 s";
+}
+export function isDestination(p: Part) {
   return [3, 4, 9, 15].includes(p.k) || (p.k === VISION && p.d.mount === 1);
 }
 function handoff(
@@ -595,7 +622,7 @@ function handoff(
     }
     const grip = robot.setup?.grip ?? 0;
     const [approach, up, travel, down, back] =
-      b.legs ?? [0.14, 0.144, 0.432, 0.144, 0.14].map((r) => r * b.value);
+      transferLegs(b);
     const elapsed = time - b.begin;
     const held = elapsed - approach - grip,
       release = up + travel + down;
@@ -606,24 +633,11 @@ function handoff(
         : held < up + travel
           ? 0.2 + 0.6 * clip((held - up) / travel, 1)
           : 0.8 + 0.2 * clip((held - up - travel) / down, 1);
-    // Remove only rotations already completed at pickup. Subsequent turns
-    // still carry the part with the table, including after a skipped NG step.
-    const priorTurn =
-      b.fixedStation && table.k === 4
-        ? blocks
-            .filter(
-              (n) =>
-                !n.waiting &&
-                n.part === table.id &&
-                n.op === "Index" &&
-                n.end <= b.begin,
-            )
-            .reduce((sum, n) => sum + n.to - n.from, 0)
-        : 0;
-    const station = (b.station ?? 1) - 1;
-    const a =
-      ((table.d.angle - priorTurn) * Math.PI) / 180 +
-      (station * 2 * Math.PI) / table.d.stations;
+    // A placement is bound to one physical pocket. This also works when the
+    // previous handoff is sampled alone to reconstruct the next pickup.
+    const a = table.k === 4
+      ? stationAngle(table, b.pocket ?? b.station ?? 1)
+      : 0;
     const bottom = item.asset
       ? -item.asset.geo.boundingBox!.min.y *
         (item.unit === "m" ? 1000 : 1) *
@@ -937,16 +951,13 @@ export function sample(
       )
         return false;
       const d = p.d,
+        halfWidth = (workpieceWidth(d) ?? 20) / 2,
         scale = p.unit === "m" ? 1000 : 1;
       const box = p.asset
         ? p.asset.geo.boundingBox!.clone()
         : new T.Box3(
-            new T.Vector3(-(d.length ?? 20) / 2, 0, -(d.width ?? 20) / 2),
-            new T.Vector3(
-              (d.length ?? 20) / 2,
-              d.height ?? 20,
-              (d.width ?? 20) / 2,
-            ),
+            new T.Vector3(-(d.length ?? 20) / 2, 0, -halfWidth),
+            new T.Vector3((d.length ?? 20) / 2, d.height ?? 20, halfWidth),
           );
       return zone.intersectsBox(
         box.applyMatrix4(
@@ -977,9 +988,15 @@ export function compile(
     list = parts.flatMap((p) =>
       (p.motion?.actions ?? []).map((a) => ({ ...a, part: p.id })),
     );
+  const indexes = new Map(list.filter(a => a.op === "Index").map(a => [a.id, a.part]));
+  const sortRoutes = new Set(list
+    .filter(a => a.op === "Transfer" && a.when && indexes.has(a.after))
+    .map(a => indexes.get(a.after) + "/" + a.item));
   const ids = new Set(list.map((a) => a.id));
   if (ids.size !== list.length || list.length > 5000) throw Error();
   for (const p of parts) {
+    if (p.k === 4 && (!Number.isInteger(p.d.stations) || p.d.stations < 1 || p.d.stations > 64))
+      throw Error("Invalid station count");
     if (!validFinish(p)) throw Error("Invalid surface finish");
     if (!validOutput(p)) throw Error("Invalid light output");
     if (
@@ -1083,6 +1100,24 @@ export function compile(
         throw Error();
     }
   }
+  const initialSeats: Seat[] = [];
+  const tables = new Map(parts.filter(p => p.k === 4).map(p => [p.id, p]));
+  for (const item of parts) {
+    if (!tables.size) break;
+    if (!isPickable(item)) continue;
+    const table = carrier(item, parts) ?? tables.get(item.parent);
+    if (table?.k !== 4) continue;
+    const local = new T.Vector3().setFromMatrixPosition(
+      worldOf(parts, table).invert().multiply(worldOf(parts, item)),
+    );
+    // Only count payloads resting on the platen, not overhead fixtures.
+    const bottom = (item.asset?.geo.boundingBox?.min.y ?? 0) *
+      (item.unit === "m" ? 1000 : 1) * item.size[1];
+    if (Math.abs(local.y + bottom - 82.5) > 1) continue;
+    const pocket = seatedPocket(table, local.x, local.z);
+    if (pocket) initialSeats.push({table:table.id, pocket, item:item.id});
+  }
+  let visits: Visit[] = [];
   let edges = new Map<number, number>(),
     blocks: Block[] = [],
     signals: Signal[] = [],
@@ -1110,43 +1145,34 @@ export function compile(
           const invalid =
             (["MoveJ", "MoveL"].includes(a.op) &&
               !p.setup?.points?.[a.point ?? 0]) ||
-            (a.op === "Transfer" &&
-              (!parts.some(
-                (x) =>
-                  x.id === a.item &&
-                  [6, 7].includes(x.k) &&
-                  !x.fixed &&
-                  !x.drive,
-              ) ||
-                !parts.some(
-                  (x) =>
-                    x.id === a.table &&
-                    isDestination(x) &&
-                    (x.k !== 4 ||
-                      ((a.station ?? 1) >= 1 &&
-                        (a.station ?? 1) <= x.d.stations)),
-                ) ||
-                a.value <= 0));
+            (a.op === "Transfer" && !!transferIssue(parts, a));
           // One block runs once, after the first matching completed shot.
           // A transfer can only consume a result for its configured workpiece.
+          const indexSource = a.op === "Transfer" && a.when ? indexes.get(a.after) : undefined;
           const resultReport =
-            a.when &&
+            a.when && !indexSource ?
             reports.find(
               (r) =>
                 r.action === a.after &&
                 r.ng === (a.when === "ng") &&
                 (a.op !== "Transfer" || a.item === (r.source ?? r.shot?.item)),
-            );
+            ) : undefined;
           const after = invalid
             ? undefined
-            : a.when
+            : a.when && !indexSource
               ? resultReport?.end
               : a.after < 0
                 ? edges.get(-a.after)
                 : a.after
                   ? prev.find((b) => b.id === a.after && !b.waiting)?.end
                   : 0;
-          const base = (after ?? Infinity) + a.start;
+          // Transfer after Index samples the selected item's history when
+          // the index + delay fires. Both branches see the same snapshot.
+          const requested = (after ?? Infinity) + a.start;
+          const inspection = indexSource && Number.isFinite(requested)
+            ? itemInspection(reports, a.item!, requested)
+            : undefined;
+          const base = inspection && inspection.state !== a.when ? Infinity : requested;
           const times =
             a.op === "Inspect"
               ? pulses(a, p, parts, prev, signals, manual, base)
@@ -1163,7 +1189,10 @@ export function compile(
                     edge: undefined,
                   },
                 ]
-          ).map((x) => ({ ...a, ...x, resultKey: resultReport?.key }));
+          ).map((x) => ({
+            ...a, ...x, indexSource, indexVerdict: inspection?.state,
+            resultKey: inspection?.report?.key ?? resultReport?.key,
+          }));
         })
         .sort((a, b) => a.time - b.time || a.id - b.id);
       const skipped = new Map<number, Block>();
@@ -1187,6 +1216,7 @@ export function compile(
               begin: 0,
               end: 0,
               waiting: true,
+              missedTrigger: true,
               source: undefined,
             });
           continue;
@@ -1215,6 +1245,7 @@ export function compile(
         if (!accepted.has(id)) blocks.push(block);
     }
 
+    visits = planPockets(parts, blocks, initialSeats, reports);
     const falls = flights(parts, blocks);
     reports = [];
     const routes = new Map<string, Block[]>();
@@ -1242,6 +1273,11 @@ export function compile(
       const key = shotKey(c.id, b.id, b.occurrence);
       const mode = latched[key] ?? overrides[c.id] ?? "auto";
       const next = routes.get(key) ?? [];
+      const target = b.source ?? shot?.item;
+      const sortOnTable = sortRoutes.size > 0 && target !== undefined && visits.some(v =>
+        v.item === target && v.from <= capture && capture < v.until &&
+        sortRoutes.has(v.table + "/" + target)
+      );
       reports.push({
         key,
         action: b.id,
@@ -1256,7 +1292,7 @@ export function compile(
         shot,
         ng: !result(shot, mode),
         // A programmed pick owns the move. Do not also teleport to the NG tray.
-        tray: next.some((n) => n.op === "Transfer")
+        tray: sortOnTable || next.some((n) => n.op === "Transfer")
           ? undefined
           : c.motion?.reject,
       });
@@ -1274,6 +1310,7 @@ export function compile(
         (b, i) =>
           b.id === prev[i].id &&
           b.source === prev[i].source &&
+          b.pocket === prev[i].pocket &&
           b.resultKey === prev[i].resultKey &&
           b.occurrence === prev[i].occurrence &&
           JSON.stringify(b.holds) === JSON.stringify(prev[i].holds) &&
@@ -1322,6 +1359,7 @@ export function compile(
   const paths = flights(parts, blocks);
   return {
     paths,
+    visits,
     blocks,
     reports,
     missed,
@@ -1331,6 +1369,7 @@ export function compile(
       ...new Set([
         0,
         ...reports.map((r) => r.capture),
+        ...visits.flatMap(v => [v.from, v.until]).filter(t => t <= duration),
         ...missed.map((m) => m.time),
         ...blocks.filter((b) => !b.waiting).flatMap((b) => [b.begin, b.end]),
         ...Array.from(paths.values()).flatMap(
@@ -1354,15 +1393,14 @@ export function applyRig(scene: Part[]) {
       v = new T.Vector3(...a.rig.pivot);
     const amount =
       (r.tool ? inverse(r, r.tool) : null)?.[joint] ?? home(r)[joint] ?? 0;
-    const m =
-      ((r.k === 10 || r.k === 14) && joint < 3) || (r.k === 11 && joint === 2)
-        ? new T.Matrix4().makeTranslation(axis.multiplyScalar(amount))
-        : new T.Matrix4()
-            .makeTranslation(v)
-            .multiply(
-              new T.Matrix4().makeRotationAxis(axis, (amount * Math.PI) / 180),
-            )
-            .multiply(new T.Matrix4().makeTranslation(v.negate()));
+    const m = linearJoint(r.k, joint)
+      ? new T.Matrix4().makeTranslation(axis.multiplyScalar(amount))
+      : new T.Matrix4()
+          .makeTranslation(v)
+          .multiply(
+            new T.Matrix4().makeRotationAxis(axis, (amount * Math.PI) / 180),
+          )
+          .multiply(new T.Matrix4().makeTranslation(v.negate()));
     return transform(
       a,
       new T.Matrix4()

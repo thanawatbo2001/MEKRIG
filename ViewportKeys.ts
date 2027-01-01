@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import type { OrbitControls } from "three-stdlib";
 import * as T from "three";
+import { frustumScale } from "./projection";
 
 export type ViewTools = {
   groups: Map<number, T.Group>;
@@ -35,7 +36,7 @@ export function visitMeshes(
 }
 
 function frameVisible(
-  camera: T.PerspectiveCamera,
+  camera: T.PerspectiveCamera | T.OrthographicCamera,
   orbit: OrbitControls,
   groups: ViewTools["groups"],
   height: number,
@@ -54,16 +55,32 @@ function frameVisible(
       );
     },
   );
+  // Frame the station labels without including them in footprint or picking.
+  if (!footprint) {
+    for (const root of groups.values()) {
+      const labels = root.children.find(
+        (child) => child.name === "indexStations",
+      );
+      if (labels) bounds.expandByObject(labels);
+    }
+  }
   if (bounds.isEmpty()) return;
   const center = bounds.getCenter(new T.Vector3());
   const backwards = camera.getWorldDirection(new T.Vector3()).negate();
   const inv = camera.quaternion.clone().invert();
-  const tanY = Math.tan(T.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
-  const tanX = tanY * camera.aspect;
+  const ortho = camera instanceof T.OrthographicCamera;
+  const tanY = ortho
+    ? 1
+    : Math.tan(T.MathUtils.degToRad(camera.getEffectiveFOV() / 2));
+  const tanX =
+    tanY *
+    (ortho
+      ? (camera.right - camera.left) / (camera.top - camera.bottom)
+      : camera.aspect);
   const padding = Math.max(0.42, 1 - (footprint ? 310 : 160) / height);
   // Allow extra room for the restore bar below the isolated model.
   const bottom = isolated ? Math.max(0.35, 1 - 260 / height) : padding;
-  let distance = 30;
+  let extent = ortho ? 15 * frustumScale : 30;
   for (let i = 0; i < 8; i++) {
     const v = new T.Vector3(
       i & 1 ? bounds.max.x : bounds.min.x,
@@ -72,9 +89,9 @@ function frameVisible(
     )
       .sub(center)
       .applyQuaternion(inv);
-    distance = Math.max(
-      distance,
-      v.z +
+    extent = Math.max(
+      extent,
+      (ortho ? 0 : v.z) +
         Math.max(
           Math.abs(v.x) / (tanX * (footprint ? 0.76 : 0.9)),
           Math.abs(v.y) / (tanY * (v.y < 0 ? bottom : padding)),
@@ -82,11 +99,16 @@ function frameVisible(
         ),
     );
   }
+  // Parallel rays only depend on the projected width and height, not on
+  // corner depth. Move back far enough for the nearest face to remain visible.
+  const diagonal = bounds.getSize(new T.Vector3()).length();
+  const distance = ortho ? Math.max(2000, diagonal) : extent;
+  if (ortho) {
+    camera.zoom = (camera.top - camera.bottom) / (2 * extent);
+    orbit.minZoom = Math.min(orbit.minZoom, camera.zoom / 1.5);
+  }
   orbit.maxDistance = Math.max(15000, distance * 1.5);
-  camera.far = Math.max(
-    30000,
-    distance * 2 + bounds.getSize(new T.Vector3()).length(),
-  );
+  camera.far = Math.max(30000, distance * 2 + diagonal);
   camera.updateProjectionMatrix();
   orbit.target.copy(center);
   camera.position.copy(center).addScaledVector(backwards, distance);
@@ -97,7 +119,7 @@ export function useViewportKeys(
   tools: ViewTools,
   orbit: React.RefObject<OrbitControls | null>,
 ) {
-  const { gl, camera } = useThree();
+  const { gl, camera, invalidate } = useThree();
   const latest = useRef(tools);
   useLayoutEffect(() => {
     latest.current = tools;
@@ -112,7 +134,7 @@ export function useViewportKeys(
       pointer = null;
     };
     const fit = () => {
-      if (camera instanceof T.PerspectiveCamera && orbit.current)
+      if (orbit.current) {
         frameVisible(
           camera,
           orbit.current,
@@ -121,6 +143,8 @@ export function useViewportKeys(
           !!canvas.closest("section")?.querySelector(".soloBar"),
           latest.current.footprint,
         );
+        invalidate();
+      }
     };
     tools.fit.current = fit;
     function key(e: KeyboardEvent) {
@@ -192,5 +216,5 @@ export function useViewportKeys(
       window.removeEventListener("blur", leave);
       window.removeEventListener("keydown", key);
     };
-  }, [camera, gl, orbit, tools.fit]);
+  }, [camera, gl, invalidate, orbit, tools.fit]);
 }

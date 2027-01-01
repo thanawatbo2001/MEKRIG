@@ -1487,3 +1487,162 @@ main nav button:not(.active):hover {
 .importProgress::backdrop {
   background: transparent;
 }
+
+.parameterHint {
+  margin-top: 8px;
+  padding: 6px 9px;
+  border-left: 2px solid var(--blue, #1766ea);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.parameterHint button { display: block; margin-top: 5px; }
+.parameterHint summary { cursor: pointer; text-decoration: underline; }
+
+label:has(> .specWarning) { flex-wrap: wrap; }
+.specWarning { flex-basis: 100%; margin-top: 4px; color: #a6370a; white-space: normal; }
+[data-theme="dark"] .specWarning { color: #ffbb89; }
+
+.timing .sequenceButton {
+  font-size: 12px;
+  font-weight: 600;
+}
+.sequenceButton .waitingLabel::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #cc5800;
+}
+[data-theme="dark"] .sequenceButton .waitingLabel::before {
+  background: #ffa64d;
+}
+.timing button.sequenceButton[data-warning="true"]:not(:has(.waitingLabel)) {
+  background: #ffe4ac;
+  color: #703900;
+  border-color: #db9a38;
+}
+#sequenceList {
+  margin: auto;
+  width: min(500px, 92vw);
+  max-height: 70vh;
+  background: var(--bg, white);
+  color: var(--ink, #173451);
+  border: 1px solid var(--line, #cfdfef);
+  border-radius: 12px;
+  box-shadow: 0 12px 48px #03162d55;
+  padding: 14px;
+  font-size: 14px;
+  white-space: normal;
+}
+#sequenceList::backdrop { background: #04152d38; }
+.sequenceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#sequenceList p { margin: 4px 0 12px; }
+#sequenceList .sequenceRow {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 46px 1fr auto;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+  min-height: 38px;
+  padding: 7px 10px;
+}
+#sequenceList .sequenceRow:disabled { opacity: 1; }
+.sequenceRow small { display: block; font-size: 13px; }
+.sequenceRow em { font-style: normal; font-size: 13px; }
+#sequenceList .sequenceRow[data-state="waiting"] {
+  border-color: #d99638;
+  border-left-width: 4px;
+  padding-left: 7px;
+}
+.timing .lane button.block.skipped { background: #627388; }
+.timing .lane button.shortBlock {
+  color: transparent;
+  white-space: nowrap;
+}
+.timing .shortBlock [data-edge] { color: white; }
+@container (min-width: 30px) {
+  .timing .shortBlock::after {
+    content: "#" attr(data-action);
+    position: absolute;
+    inset: 0;
+    line-height: 26px;
+    color: white;
+    pointer-events: none;
+  }
+}
+
+.indexContents > div {
+  max-height: 164px;
+  overflow: auto;
+  border: 1px solid var(--line, #dce3ec);
+  border-radius: 7px;
+}
+.indexContents table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.indexContents thead {
+  position: sticky;
+  top: 0;
+  background: var(--bg, #eef4fb);
+}
+.indexContents :is(th,td) {
+  padding: 4px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.indexContents :is(th,td):nth-child(3) {
+  text-align: left;
+  width: 48%;
+}
+.indexContents :is(th,td):nth-child(3):not(:last-child) { width: 38%; }
+.indexContents [data-verdict="ok"] { color: #107451; font-weight: bold; }
+.indexContents [data-verdict="ng"] { color: #bf2443; font-weight: bold; }
+.indexContents strong { color: var(--blue, #1355ad); }
+
+[data-theme="dark"] .indexContents [data-verdict="ok"] { color: #54edbe; }
+[data-theme="dark"] .indexContents [data-verdict="ng"] { color: #ff8695; }
+
+.timing .controls .timelineClock {
+  cursor: text;
+  padding-inline: 6px;
+}
+.timelineClock strong { border-bottom: 1px dashed currentColor; }
+.controls input.timeEntry {
+  flex: 0 0 114px;
+  width: 114px;
+  font-variant-numeric: tabular-nums;
+}
+.timing .controls .sequenceButton:has(.sortProgress) {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding-block: 2px;
+  line-height: 16px;
+}
+.sortProgress { font-weight: 500; font-variant-numeric: tabular-nums; }
+.blockedSort {
+  background: #fff1d4;
+  color: #663900;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.blockedSort button { margin: 4px 0 0 5px; }
+.kpi .resetCounts { font-size: 12px; white-space: nowrap; padding-inline: 7px; }
+.timing button.sequenceButton > span { color: inherit; }
+#sequenceList b { font-size: 14px; }
+.blockedSort > div { display: flex; align-items: center; flex-wrap: wrap; }
+.blockedSort button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

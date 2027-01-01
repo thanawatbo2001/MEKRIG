@@ -1,3 +1,18 @@
+# MEKRIG 0.9.5 Beta
+
+## สิ่งที่เปลี่ยน
+- เพิ่มตัวอย่างโต๊ะหมุนพร้อมหุ่นยนต์ SCARA สองตัว กล้องตรวจที่สถานี 2 และคัดแยกตามผลของชิ้นงานแต่ละชิ้นที่สถานี 3 เลือกทิศหมุนและเปิดปิดเลขสถานีกับลูกศรได้
+- แยกยอดตรวจและยอดคัด พร้อมแสดงสาเหตุที่รอและทางลัดไปยังการตั้งค่ากล้อง เลือกพิมพ์เวลาหรือลากแถบเพื่อย้อนดูเหตุการณ์ได้
+- เพิ่มมุมมอง Orthographic สำหรับเทียบขนาดโดยระยะลึกไม่มีผลต่อขนาดที่เห็น
+- เพิ่มเมนูคลิกขวาและการจัดการหลายพาร์ท ปรับหน่วยแกนหุ่นยนต์ ขนาดทรงกระบอก และคำอธิบายความเร็วรางป้อน
+- เพิ่มทางเลือกดาวน์โหลดสำเนาเมื่อเขียนไฟล์โดยตรงไม่สำเร็จ สำรองงานเดิมเป็น JSON ก่อนอัปเดต
+
+## Highlights
+- Try the dual-SCARA example with inspection at station 2 and per-part sorting at station 3. Choose rotation direction and toggle station labels and the direction arrow.
+- Track inspections and completed sorts separately. Follow waiting actions to camera settings, enter an exact time or drag the playhead.
+- Compare dimensions in Orthographic view, use context menus for multiple parts and see clearer robot units, cylinder dimensions and feeder speed estimates.
+- Download a copy if direct saving fails. Back up existing projects as JSON before updating.
+
 # MEKRIG 0.9.4 Beta
 
 - เว็บบน Cloudflare Pages จำกัดการเชื่อมต่อของแอปไว้ที่โดเมนเดียวกันและป้องกันการฝังหน้าเว็บในเฟรม

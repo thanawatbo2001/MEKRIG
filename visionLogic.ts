@@ -1,3 +1,4 @@
+import { workpieceWidth } from "./parameters";
 import * as T from "three";
 import type { Part, Vec } from "./model";
 
@@ -148,7 +149,7 @@ export function photograph(
     )
       continue;
     const l = p.d.length / 2,
-      w = p.d.shape ? l : p.d.width / 2;
+      w = workpieceWidth(p.d) / 2;
     const box = p.asset
       ? p.asset.geo.boundingBox!.clone()
       : new T.Box3(new T.Vector3(-l, 0, -w), new T.Vector3(l, p.d.height, w));
@@ -206,6 +207,20 @@ export function result(shot: Shot | undefined, mode: Override) {
     : mode === "ok";
 }
 
+// Only captured observations belong to a part at this instant. Never route
+// using an unfinished exposure or a future result when scrubbing the timeline.
+// As in tally(), a single NG anywhere in the cycle rejects the workpiece.
+export function itemInspection(reports: Report[], item: number, time: number) {
+  let deciding: Report | undefined;
+  for (const r of reports) {
+    if (r.capture > time || (r.source ?? r.shot?.item) !== item) continue;
+    if (r.end > time) return { state: "processing" as const };
+    if (!deciding?.ng) deciding = r;
+  }
+  if (!deciding) return { state: "unchecked" as const };
+  return { state: deciding.ng ? "ng" as const : "ok" as const, report: deciding };
+}
+
 export function byWorkpiece(reports: Report[]) {
   const groups = new Map<number, { ng: boolean; shots: Report[] }>();
   for (const r of reports) {
@@ -220,15 +235,9 @@ export function byWorkpiece(reports: Report[]) {
 }
 
 // A part inspected repeatedly or by two cameras only counts once per cycle.
-export function tally(reports: Report[], tracked: boolean, forceNg = false) {
-  if (!tracked) {
-    const ng = Number(forceNg || reports.some((r) => r.ng));
-    return { pass: 1 - ng, ng };
-  }
+export function tally(reports: Report[]) {
   const outcomes = byWorkpiece(reports);
-  const ng = [...outcomes.values()].filter(
-    (group) => forceNg || group.ng,
-  ).length;
+  const ng = [...outcomes.values()].filter((group) => group.ng).length;
   return { pass: outcomes.size - ng, ng };
 }
 
