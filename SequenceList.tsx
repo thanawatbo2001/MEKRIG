@@ -82,9 +82,9 @@ export function SequenceList({
             : "")
         }
       >
-        <span>
+        <span className={waiting.length ? "waitingLabel" : undefined}>
           {waiting.length
-            ? "⚠ " + pending
+            ? pending
             : ended
               ? missed
                 ? "⚠ " + tr("พลาด|Missed") + " " + missed

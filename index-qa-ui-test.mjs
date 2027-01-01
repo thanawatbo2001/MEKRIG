@@ -88,15 +88,42 @@ try {
     for (const theme of ["light", "dark"]) {
       await l(".appearance select").selectOption(theme);
       assert.equal(await l("html").getAttribute("data-theme"), theme);
-      const colors = await l(".sequenceButton").evaluate((button) => [
-        getComputedStyle(button).backgroundColor,
-        ...Array.from(button.children, (el) => getComputedStyle(el).color),
-      ]);
-      assert.deepEqual(colors, [
-        "rgb(255, 228, 172)",
-        "rgb(112, 57, 0)",
-        "rgb(112, 57, 0)",
-      ]);
+      await page.mouse.move(0, 0);
+      const button = l(".sequenceButton");
+      const colors = await button.evaluate((el) => {
+        const normal = getComputedStyle(
+          document.querySelector(".timelineClock"),
+        );
+        const dot = getComputedStyle(
+          el.querySelector(".waitingLabel"),
+          "::before",
+        );
+        return {
+          sameBackground:
+            getComputedStyle(el).backgroundColor === normal.backgroundColor,
+          readable: [...el.children].every(
+            (child) => getComputedStyle(child).color === normal.color,
+          ),
+          dot: dot.backgroundColor,
+        };
+      });
+      assert.deepEqual(colors, {
+        sameBackground: true,
+        readable: true,
+        dot: theme === "dark" ? "rgb(255, 166, 77)" : "rgb(204, 88, 0)",
+      });
+      if (late && process.env.WAIT_SHOT) {
+        const { x, y, width, height } = await button.boundingBox();
+        await page.screenshot({
+          path: process.env.WAIT_SHOT + "-" + theme + ".png",
+          clip: {
+            x: x + width / 2 - 320,
+            y: y + height / 2 - 56,
+            width: 640,
+            height: 112,
+          },
+        });
+      }
     }
     await l(".sequenceButton").click();
     const warning = await l(".blockedSort").innerText();

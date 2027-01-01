@@ -1506,7 +1506,20 @@ label:has(> .specWarning) { flex-wrap: wrap; }
   font-size: 12px;
   font-weight: 600;
 }
-.timing button.sequenceButton[data-warning="true"] {
+.sequenceButton .waitingLabel::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  border-radius: 50%;
+  background: #cc5800;
+}
+[data-theme="dark"] .sequenceButton .waitingLabel::before {
+  background: #ffa64d;
+}
+.timing button.sequenceButton[data-warning="true"]:not(:has(.waitingLabel)) {
   background: #ffe4ac;
   color: #703900;
   border-color: #db9a38;
