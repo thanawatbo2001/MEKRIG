@@ -70,11 +70,12 @@ export function sequenceStatus(
               .join(" ")
               .trim();
     } else if (b.indexVerdict) {
-      const item = tr("ชิ้นงาน|Part") + " #" + b.item;
+      const label = byPart.get(b.item!)?.name || tr("ชิ้นงาน|Part");
+      const item = label + " (#" + b.item + ")";
       if (b.indexVerdict === "processing" || b.indexVerdict === "unchecked") {
         row.reason = item + " · " + (b.indexVerdict === "processing"
-          ? tr("ยังประมวลผลอยู่ เพิ่มเวลาหน่วง|Processing, increase delay")
-          : tr("ยังไม่ได้ตรวจเมื่อถึงเวลาหยิบ|Not inspected at pick request"));
+          ? tr("ยังประมวลผลไม่เสร็จเมื่อถึงเวลาหยิบ ลองเพิ่มเวลาหน่วง|Still processing at pick request. Try a longer delay.")
+          : tr("ยังไม่มีผลตรวจเมื่อถึงเวลาหยิบ|Not inspected at pick request"));
       } else {
         row.state = "skipped";
         row.reason = item + " → " + b.indexVerdict.toUpperCase() + " · " +

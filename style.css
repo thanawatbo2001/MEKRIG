@@ -1602,3 +1602,34 @@ label:has(> .specWarning) { flex-wrap: wrap; }
 
 [data-theme="dark"] .indexContents [data-verdict="ok"] { color: #54edbe; }
 [data-theme="dark"] .indexContents [data-verdict="ng"] { color: #ff8695; }
+
+.timing .controls .timelineClock {
+  cursor: text;
+  padding-inline: 6px;
+}
+.timelineClock strong { border-bottom: 1px dashed currentColor; }
+.controls input.timeEntry {
+  flex: 0 0 114px;
+  width: 114px;
+  font-variant-numeric: tabular-nums;
+}
+.timing .controls .sequenceButton:has(.sortProgress) {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding-block: 2px;
+  line-height: 16px;
+}
+.sortProgress { font-weight: 500; font-variant-numeric: tabular-nums; }
+.blockedSort {
+  background: #fff1d4;
+  color: #663900;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+.blockedSort button { margin: 4px 0 0 5px; }
+.kpi .resetCounts { font-size: 12px; white-space: nowrap; padding-inline: 7px; }
+.sequenceButton span { color: inherit; }
+#sequenceList b { font-size: 14px; }
+.blockedSort > div { display: flex; align-items: center; flex-wrap: wrap; }
+.blockedSort button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

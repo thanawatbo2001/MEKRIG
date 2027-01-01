@@ -509,7 +509,7 @@ export function VisionHUD({
             p.k === 4 && p.motion?.actions?.some((a) =>
               a.id === action.after && a.op === "Index"));
           return (
-            (afterIndex ? tr("หลังหมุนจาน · |After index · ") : "") +
+            (afterIndex ? tr("หลังโต๊ะหมุนเปลี่ยนสถานี · |After index · ") : "") +
             "#" +
             id +
             (device ? " " + name(device) : "") +

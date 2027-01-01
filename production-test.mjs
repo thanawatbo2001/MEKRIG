@@ -7,7 +7,8 @@ const dev = await createServer({
   appType: "custom",
 });
 try {
-  const { production } = await dev.ssrLoadModule("/production.ts");
+  const { production, sortingProgress } =
+    await dev.ssrLoadModule("/production.ts");
   const { sequenceStatus } = await dev.ssrLoadModule("/sequenceStatus.ts");
   const { compile } = await dev.ssrLoadModule("/motion.ts");
   const { sorter } = await dev.ssrLoadModule("/sorter.ts");
@@ -20,6 +21,35 @@ try {
   const parts = sorter(),
     chart = compile(parts);
   const baseline = run(parts, chart);
+  const sorterCounts = sortingProgress(parts, chart);
+  assert.equal(sorterCounts.total, 3);
+  assert.equal(sorterCounts.sorted(chart.reports[0].end), 0);
+  const tray = { ...chart.reports[0], ng: true, tray: 6 };
+  const autoReject = { ...chart, reports: [tray, tray], blocks: [] };
+  const rejected = sortingProgress(parts, autoReject);
+  assert.equal(rejected.checked(tray.end), 1);
+  assert.equal(rejected.sorted(tray.end - 0.001), 0);
+  assert.equal(rejected.sorted(tray.end), 1);
+  assert.equal(
+    sortingProgress(
+      parts.map((p) =>
+        p.id === (tray.source ?? tray.shot.item) ? { ...p, fixed: true } : p,
+      ),
+      autoReject,
+    ).total,
+    0,
+  );
+  const route = chart.blocks.find(
+    (b) => b.op === "Transfer" && b.when && !b.waiting,
+  );
+  assert.equal(
+    sortingProgress(parts, { ...chart, blocks: [route, route] }).total,
+    1,
+  );
+  assert.equal(
+    sortingProgress(parts, { ...chart, blocks: [{ ...route, table: 4 }] }),
+    undefined,
+  );
   assert.deepEqual(baseline.perCycle, { checked: 3, pass: 2, ng: 1 });
   assert.deepEqual(baseline.hourly, {
     cycles: 199,

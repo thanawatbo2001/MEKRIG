@@ -1754,7 +1754,7 @@ function App({ sample }: { sample?: Part[] }) {
                   <h3>{tr("ตัวอย่าง|Examples")}</h3>
                   {[
                     ["belt", "Conveyor"],
-                    ["index-vision", tr("จานหมุน · ตรวจและคัดแยก OK / NG|Index table · Vision sorting")],
+                    ["index-vision", tr("โต๊ะหมุน · ตรวจและคัดแยก OK / NG|Index table · Vision sorting")],
                     ["vision", tr("กล้องตรวจสอบ · OK / NG|Vision · OK / NG")],
                     [
                       "vision-materials",
@@ -2407,7 +2407,7 @@ function App({ sample }: { sample?: Part[] }) {
                                     onChange={e=>patch({indexTable:{...p.indexTable,[key]:e.target.checked}})}/>
                                 </label>
                               ))}
-                              <small>{tr("เลขสถานีอยู่กับฐาน เรียงตามทิศหมุน จุดสีฟ้าคือเบ้าแรกบนจาน|Stations stay fixed and follow the selected order. The blue dot marks pocket 1.")}</small>
+                              <small>{tr("เลขสถานีอยู่กับฐาน เรียงตามทิศหมุน จุดสีฟ้าคือเบ้าแรกบนโต๊ะหมุน|Stations stay fixed and follow the selected order. The blue dot marks pocket 1.")}</small>
                             </>
                           )}
                           <ParameterHints

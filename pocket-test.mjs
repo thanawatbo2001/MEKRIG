@@ -8,6 +8,7 @@ const dev = await createServer({
   appType: "custom",
 });
 try {
+  const { sortingProgress } = await dev.ssrLoadModule("/production.ts");
   const { make, cellDemo } = await dev.ssrLoadModule("/model.tsx");
   const { compile, sample, worldOf } = await dev.ssrLoadModule("/motion.ts");
   const { inverse } = await dev.ssrLoadModule("/robot.ts");
@@ -118,6 +119,20 @@ try {
         .filter((r) => [8, 9].includes(r.block.id))
         .map((r) => r.state);
     assert.deepEqual(states(chart), ["skipped", "scheduled"]);
+    const progress = sortingProgress(parts, chart);
+    assert.equal(progress.checked(5.5), 3);
+    assert.equal(progress.sorted(5.5), 0);
+    assert.equal(progress.sorted(6.359), 0);
+    assert.equal(progress.sorted(6.361), 1);
+    assert.equal(progress.sorted(0), 0);
+    assert.equal(progress.total, 1);
+    actions.at(-1).item = 5;
+    const missing = compile(scene);
+    assert.equal(missing.duration, 5.5);
+    assert.equal(sortingProgress(scene, missing).total, 0);
+    const waiting = sequenceStatus(scene, missing, (s) => s.split("|")[0]);
+    assert.match(waiting.find(r => r.block.id === 9).reason, /Part D \(#5\).*ยังไม่มีผลตรวจ/);
+    actions.at(-1).item = 3;
     const destination = (chart) => {
       const frame = sample(
         parts,
@@ -145,6 +160,7 @@ try {
     assert.equal(compile(scene).reports[1].tray, undefined);
     camera.motion.actions[1].processingMs = 3000;
     assert.deepEqual(states(compile(scene)), ["waiting", "waiting"]);
+    assert.equal(sortingProgress(scene, compile(scene)).total, 0);
     camera.motion.actions.splice(1, 1);
     assert.deepEqual(states(compile(scene)), ["waiting", "waiting"]);
   }

@@ -31,7 +31,7 @@ export function IndexContents({
       open={visits.some((v) => v.table === table.id)}
     >
       <summary>
-        {tr("ชิ้นงานบนจาน|Table contents")} · {occupied}/{rows.length}
+        {tr("ชิ้นงานบนโต๊ะหมุน|Table contents")} · {occupied}/{rows.length}
       </summary>
       {rows.some((r) => r.items.length > 1) && (
         <small role="alert">

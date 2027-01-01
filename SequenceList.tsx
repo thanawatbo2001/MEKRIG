@@ -1,21 +1,26 @@
 import { useState } from "react";
 import { labels } from "./motion";
+import type { Report } from "./visionLogic";
 import type { Part } from "./model";
 import type { SequenceRow } from "./sequenceStatus";
 
 export function SequenceList({
   rows,
+  reports,
   parts,
   ended,
   missed,
+  progress,
   choose,
   tr,
   name,
 }: {
   rows: SequenceRow[];
+  reports: Report[];
   parts: Part[];
   ended: boolean;
   missed: number;
+  progress?: { checked: number; sorted: number };
   choose?: (id: number) => void;
   tr: (s: string) => string;
   name: (p: Part) => string;
@@ -32,6 +37,38 @@ export function SequenceList({
     ? new Map(parts.map((p) => [p.id, name(p)]))
     : undefined;
   const pending = tr("ยังรอ|Waiting") + " " + waiting.length;
+  const totals =
+    progress &&
+    tr("ตรวจแล้ว|Inspected") +
+      " " +
+      progress.checked +
+      " · " +
+      tr("คัดแล้ว|Sorted") +
+      " " +
+      progress.sorted;
+  const blocked = waiting.find(
+    ({ block }) =>
+      block.indexVerdict === "unchecked" || block.indexVerdict === "processing",
+  );
+  // If no inspection saw this part, show the observed targets instead
+  // of suggesting an arbitrary camera as the cause of the missed pick.
+  const targets = new Map<number, Set<number>>();
+  if (visible && blocked && choose) {
+    for (const r of reports) {
+      const item = r.source ?? r.shot?.item;
+      if (item === undefined) continue;
+      const ids = targets.get(r.action) ?? new Set<number>();
+      ids.add(item);
+      targets.set(r.action, ids);
+    }
+  }
+  const inspections =
+    visible && blocked && choose
+      ? rows.filter(({ block }) => block.op === "Inspect")
+      : [];
+  const matching = inspections.filter(({ block }) =>
+    targets.get(block.id)?.has(blocked!.block.item!),
+  );
   return (
     <>
       <button
@@ -45,14 +82,17 @@ export function SequenceList({
             : "")
         }
       >
-        {waiting.length
-          ? "⚠ " + pending
-          : ended
-            ? missed
-              ? "⚠ " + tr("พลาด|Missed") + " " + missed
-              : tr("สรุปรอบ|Summary")
-            : tr("คำสั่ง|Actions") + " " + rows.length}{" "}
-        ▾
+        <span>
+          {waiting.length
+            ? "⚠ " + pending
+            : ended
+              ? missed
+                ? "⚠ " + tr("พลาด|Missed") + " " + missed
+                : tr("สรุปรอบ|Summary")
+              : tr("คำสั่ง|Actions") + " " + rows.length}{" "}
+          ▾
+        </span>
+        {totals && <span className="sortProgress">{totals}</span>}
       </button>
       <div
         popover="auto"
@@ -81,6 +121,42 @@ export function SequenceList({
             </>
           )}
         </p>
+        {totals && (
+          <p>
+            <b>
+              {tr("รอบนี้|This cycle")} · {totals}
+            </b>
+            <br />
+            {tr(
+              "นับชิ้นละหนึ่งครั้งเมื่อตรวจได้ผล และเมื่อปล่อยลงปลายทางตามผลตรวจ|Each part counts once at its first result and once when released to a destination based on that result.",
+            )}
+          </p>
+        )}
+        {blocked && (
+          <div className="blockedSort">
+            <b>
+              #{blocked.block.id} {tr("รอ|Waiting for")} {blocked.reason}
+            </b>
+            {inspections.length > 0 && (
+              <div>
+                {tr("ไปที่บล็อกตรวจ|Go to inspection")}
+                {(matching.length ? matching : inspections).map(({ block }) => (
+                  <button
+                    key={block.id}
+                    title={devices?.get(block.part)}
+                    popoverTarget="sequenceList"
+                    popoverTargetAction="hide"
+                    onClick={() => choose?.(block.id)}
+                  >
+                    #{block.id}
+                    {targets.get(block.id)?.size === 1 &&
+                      " · " + devices?.get([...targets.get(block.id)!][0])}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {devices &&
           rows.map(({ block: b, state, reason, count }) => {
             const label =

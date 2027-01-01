@@ -134,7 +134,7 @@ export function planPockets(
       b.pocketIssue = reason;
     };
     if (b.indexSource && (source?.table !== b.indexSource || source.from > b.begin + eps)) {
-      block("ไม่พบชิ้นงานบนจานที่เลือก|Workpiece not on selected table");
+      block("ไม่พบชิ้นงานบนโต๊ะหมุนที่เลือก|Workpiece not on selected table");
       continue;
     }
     if (!tracked.has(item)) continue;
@@ -143,12 +143,12 @@ export function planPockets(
       continue;
     }
     if (source && moving(source.table, b.begin, pick)) {
-      block("จานหมุนระหว่างหยิบ|Table moves during pickup");
+      block("โต๊ะหมุนกำลังเคลื่อนที่ระหว่างหยิบ|Table moves during pickup");
       continue;
     }
     if (table) {
       if (moving(table.id, land, release)) {
-        block("จานหมุนระหว่างวาง|Table moves during placement");
+        block("โต๊ะหมุนกำลังเคลื่อนที่ระหว่างวาง|Table moves during placement");
         continue;
       }
       const step =

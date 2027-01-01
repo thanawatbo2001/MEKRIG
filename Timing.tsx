@@ -11,7 +11,8 @@ import {
   settleTime,
   type ManualTimes,
 } from "./triggers";
-import { production } from "./production";
+import { TimelineClock } from "./TimelineClock";
+import { production, sortingProgress } from "./production";
 import { ProductionKpi } from "./ProductionKpi";
 import { VISION, type Override } from "./visionLogic";
 import { useSafety } from "./Safety";
@@ -247,12 +248,13 @@ export function useMotion(
     ),
   );
   const output = useMemo(() => production(chart, sequence), [chart, sequence]);
+  const sorting = useMemo(() => sortingProgress(parts, chart), [parts, chart]);
   // Without inspection commands the legacy safety counters describe cycles only.
   const perCycle = output.vision
     ? output.perCycle
     : { pass: Number(!ngTest && !output.pending), ng: Number(ngTest && !output.pending) };
   const scroll = useRef<HTMLDivElement>(null);
-  const [counts, count] = useState({ pass: 0, ng: 0 });
+  const [counts, count] = useState({ pass: 0, ng: 0, sorted: 0 });
   const eligible = useRef(true);
   const longest = blocks.reduce<Block | undefined>(
     (best, b) =>
@@ -313,18 +315,24 @@ export function useMotion(
         <>
           {" "}
           <div className="good">
-            <small>{output.vision ? tr("OK สะสม|Total OK") : tr("รอบปกติ|Normal cycles")}</small>
+            <small>{output.vision ? tr("ตรวจ OK สะสม|Total OK") : tr("รอบปกติ|Normal cycles")}</small>
             <strong>{counts.pass}</strong>
           </div>
           <div className="reject">
-            <small>{output.vision ? tr("NG สะสม|Total NG") : tr("รอบ NG|NG cycles")}</small>
+            <small>{output.vision ? tr("ตรวจ NG สะสม|Total NG") : tr("รอบ NG|NG cycles")}</small>
             <strong>{counts.ng}</strong>
           </div>
-          <button
-            title={tr("ล้างยอดผ่านและ NG|Reset counters")}
-            onClick={() => count({ pass: 0, ng: 0 })}
+          {sorting && (
+            <div className="sorted" title={tr("นับชิ้นที่ปล่อยลงปลายทางตามผลตรวจเมื่อจบรอบ|Parts released by inspection result across completed cycles")}>
+              <small>{tr("คัดสะสม|Total sorted")}</small>
+              <strong>{counts.sorted}</strong>
+            </div>
+          )}
+          <button className="resetCounts"
+            title={tr("ล้างยอดสะสม|Reset counters")}
+            onClick={() => count({ pass: 0, ng: 0, sorted: 0 })}
           >
-            ↺
+            ↺ {tr("ล้างยอดสะสม|Reset counters")}
           </button>
         </>
       )}
@@ -339,7 +347,7 @@ export function useMotion(
   };
   useEffect(() => {
     reset();
-    count({ pass: 0, ng: 0 });
+    count({ pass: 0, ng: 0, sorted: 0 });
   }, [parts]);
   const safety = useSafety(
     parts,
@@ -425,6 +433,7 @@ export function useMotion(
           count((c) => ({
             pass: c.pass + amount * perCycle.pass,
             ng: c.ng + amount * perCycle.ng,
+            sorted: c.sorted + amount * (sorting?.total ?? 0),
           }));
         }
         if (loop && transientCycle) {
@@ -813,11 +822,13 @@ export function useMotion(
             </option>
           ))}
         </select>
-        <strong>
-          {time.toFixed(2)} / {duration.toFixed(2)} s
-        </strong>
+        <TimelineClock time={time} duration={duration} pause={() => run(false)} jump={jump} tr={tr} />
         {sequence.length > 0 && (!presenting || ended) && (
-          <SequenceList rows={sequence} parts={parts} tr={tr} name={name}
+          <SequenceList rows={sequence} reports={chart.reports} parts={parts} tr={tr} name={name}
+            progress={sorting && !hiddenKpis.includes("vision") ? {
+              checked: active ? sorting.checked(time) : 0,
+              sorted: active ? sorting.sorted(time) : 0,
+            } : undefined}
             missed={chart.missed.length} ended={ended} choose={presenting ? undefined : reveal} />
         )}
         <input

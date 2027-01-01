@@ -21,7 +21,7 @@ try {
   await menu.locator(".commandBar button").first().click();
   const popup = context.waitForEvent("page");
   await menu
-    .getByRole("button", { name: "จานหมุน · ตรวจและคัดแยก OK / NG", exact: true })
+    .getByRole("button", { name: "โต๊ะหมุน · ตรวจและคัดแยก OK / NG", exact: true })
     .click();
   const page = await popup;
   await page.waitForURL("**/?demo=index-vision");
@@ -44,7 +44,7 @@ try {
   await seek(8.4);
   assert.deepEqual(await results(), ["…", "OK"]);
   await seek(9.12);
-  assert.match(await l(".visionRoute").innerText(), /หลังหมุนจาน.*NG · Reject/);
+  assert.match(await l(".visionRoute").innerText(), /หลังโต๊ะหมุนเปลี่ยนสถานี.*NG · Reject/);
   assert.equal(await l(".visionHud").getAttribute("data-status"), "NG");
   if (process.env.INDEX_CELL_SHOT) {
     await page.waitForTimeout(1400);

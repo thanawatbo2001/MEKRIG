@@ -49,6 +49,7 @@ try {
       await l("footer input[type=range]").inputValue(),
     );
     assert.deepEqual(actual, totals);
+    assert.equal(await l(".kpi .sorted strong").innerText(), String(n * 3));
     await checkReset();
   };
   await page.goto(server.resolvedUrls.local[0] + "?demo=index-vision");
@@ -76,6 +77,7 @@ try {
   await button("Auto").click();
   await page.getByTitle("Reset counters").click();
   assert.deepEqual(await counts(), ["0", "0"]);
+  assert.equal(await l(".kpi .sorted strong").innerText(), "0");
   await l("footer .playPrimary").click();
   await checkCycles(3, ["6", "3"]);
   if (process.env.LOOP_SHOT) {

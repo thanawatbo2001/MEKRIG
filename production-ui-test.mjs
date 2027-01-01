@@ -31,6 +31,7 @@ try {
   await l("footer .playPrimary").click();
   await page.getByText("18.08 / 18.08 s", { exact: true }).waitFor();
   assert.deepEqual(await counts(), ["2", "1"]);
+  assert.equal(await l(".kpi .sorted strong").innerText(), "3");
   await metrics.click();
   await detail.waitFor();
   assert.match(await detail.innerText(), /ชิ้นที่ตรวจ\s+3\s+597\s+4,778/);
